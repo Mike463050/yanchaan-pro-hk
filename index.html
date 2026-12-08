@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>菸剷 Pro v3.2｜全港 18 區 3D 淨風避雷地圖 × 阿橙求籤 × 陣營大戰</title>
+  <title>菸剷 Pro v3.4｜全港 18 區 3D 實景地圖修復 × Supabase 雲端同步</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -55,6 +55,10 @@
     .top-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--surface); font-weight: 700; }
     .pill-gold { background: var(--gold-soft); border-color: #fde68a; color: #92400e; }
+    .pill-cloud { cursor: pointer; background: var(--mint-soft); border-color: #a7f3d0; color: #065f46; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(24,24,27,0.5); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal-card { background: var(--surface); border-radius: 16px; max-width: 460px; width: 100%; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.2); }
 
     .nav-wrap { max-width: 1220px; margin: 12px auto 0; padding: 0 16px; }
     .nav-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
@@ -161,13 +165,14 @@
           <rect x="24" y="48" width="16" height="5" rx="2" fill="#fed7aa"/>
         </svg>
         <div>
-          <div class="brand-title">菸剷 Pro <span class="badge-v">v3.2 純趣味 B2C</span></div>
+          <div class="brand-title">菸剷 Pro <span class="badge-v">v3.4 3D修復×雲端</span></div>
           <div class="brand-sub">全港 18 區 3D 淨風避雷地圖・唔講 B2B，只幫你保住 HK$3,000 金牛</div>
         </div>
       </div>
       <div class="top-status">
         <span class="pill" id="hkoBadge">🌤️ 天文台載入中…</span>
         <span class="pill pill-gold" id="walletBadge">💵 保住金牛：HK$3,000</span>
+        <button class="pill pill-cloud" id="cloudBadge" type="button">☁️ 雲端設定</button>
       </div>
     </div>
   </header>
@@ -197,6 +202,7 @@
             <div class="map-controls-scroll">
               <button class="btn btn-primary" id="btnScanOSM">📡 掃描附近 OSM</button>
               <button class="btn" id="btnToggle3D">🏙️ 切換 3D／2D</button>
+              <button class="btn" id="btnToggleLandsD">🗺️ 地政總署底圖</button>
               <button class="btn" id="btnMyLoc">📍 我嘅位置</button>
               <button class="btn" id="btnClearRoute">🧹 清路線</button>
             </div>
@@ -367,6 +373,22 @@
     底圖鳴謝：<strong>Map from Lands Department</strong>（香港地政總署數碼地形圖 API）｜3D 建築向量：OpenFreeMap / OpenStreetMap｜實時天氣：香港天文台開放數據。
   </footer>
 
+  <div class="modal-bg" id="cloudModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">☁️ Supabase 全港實時雲端同步設定</h3>
+      <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">貼上 Supabase Project URL 同 Anon Public Key，即刻全港實時同步「18 區大戰」、「短評牆」同「街坊報料」！</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input class="input" id="sbUrlInput" type="url" placeholder="https://xxxx.supabase.co" />
+        <input class="input" id="sbKeyInput" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
+        <div id="cloudStatusMsg" style="font-size:0.8rem;color:var(--muted);"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+          <button class="btn" id="btnCloseCloud" type="button">關閉</button>
+          <button class="btn btn-mint" id="btnSaveCloud" type="button">💾 儲存並立即同步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -520,6 +542,109 @@
         }
       }
 
+      let useLandsD = false;
+      let cloudSpots = [];
+
+      function getCloudConfig() {
+        return {
+          url: (localStorage.getItem('ycp_sb_url') || '').replace(/\/$/, ''),
+          key: localStorage.getItem('ycp_sb_key') || ''
+        };
+      }
+
+      async function sbFetch(path, options) {
+        const cfg = getCloudConfig();
+        if (!cfg.url || !cfg.key) return null;
+        const headers = Object.assign({
+          apikey: cfg.key,
+          Authorization: 'Bearer ' + cfg.key,
+          'Content-Type': 'application/json'
+        }, (options && options.headers) || {});
+        const res = await fetch(cfg.url + '/rest/v1/' + path, Object.assign({}, options, { headers: headers }));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : [];
+      }
+
+      async function syncFromCloud() {
+        const cfg = getCloudConfig();
+        const badge = document.getElementById('cloudBadge');
+        if (!cfg.url || !cfg.key) { badge.textContent = '💾 本機模式（按此接雲端）'; return; }
+        try {
+          const [warRows, revRows, spotRows] = await Promise.all([
+            sbFetch('ycp_war_votes?select=*'),
+            sbFetch('ycp_reviews?select=*&order=created_at.desc&limit=25'),
+            sbFetch('ycp_spots?select=*&order=created_at.desc&limit=50')
+          ]);
+          if (warRows && warRows.length) { warRows.forEach(r => { warScores[r.district] = { clean: r.clean, smoke: r.smoke }; }); renderWarBoard(); }
+          if (revRows && revRows.length) { reviews = revRows.map(r => ({ id: r.id, text: r.text, dist: r.dist, likes: r.likes || 1 })); renderReviews(); }
+          if (spotRows && spotRows.length) {
+            cloudSpots = [];
+            spotRows.forEach(s => {
+              if (s.spot_type === 'warn') STATUTORY_NSAS.push({ name: '⚠️ 雲端街坊伏位：' + s.name, lat: s.lat, lng: s.lng, r: 60 });
+              else cloudSpots.push({ id: 'sb-' + s.id, dist: s.dist, name: s.name, lat: s.lat, lng: s.lng, wind: '街坊實測', note: s.note || '雲端街坊報料', source: '☁️ 雲端報料' });
+            });
+            renderSpotList(); renderMarkers();
+          }
+          badge.textContent = '☁️ Supabase 雲端同步中';
+        } catch (err) { badge.textContent = '⚠️ 雲端連線失敗（降級本機）'; }
+      }
+
+      document.getElementById('cloudBadge').addEventListener('click', () => {
+        const cfg = getCloudConfig();
+        document.getElementById('sbUrlInput').value = cfg.url;
+        document.getElementById('sbKeyInput').value = cfg.key;
+        document.getElementById('cloudStatusMsg').textContent = cfg.url ? '已設定雲端網址，按下儲存可重新連線。' : '尚未設定 Supabase，目前使用瀏覽器本機儲存。';
+        document.getElementById('cloudModal').classList.add('open');
+      });
+      document.getElementById('btnCloseCloud').addEventListener('click', () => document.getElementById('cloudModal').classList.remove('open'));
+      document.getElementById('btnSaveCloud').addEventListener('click', async () => {
+        const url = document.getElementById('sbUrlInput').value.trim();
+        const key = document.getElementById('sbKeyInput').value.trim();
+        localStorage.setItem('ycp_sb_url', url);
+        localStorage.setItem('ycp_sb_key', key);
+        document.getElementById('cloudModal').classList.remove('open');
+        await syncFromCloud();
+        showToast(url && key ? '☁️ 已連接 Supabase 全港雲端同步！' : '已切回本機模式');
+      });
+
+      function add3DAndOverlays() {
+        if (!map) return;
+        if (!map.getSource('landsd_base')) {
+          map.addSource('landsd_base', { type: 'raster', tiles: ['https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'Map from Lands Department' });
+          map.addSource('landsd_label', { type: 'raster', tiles: ['https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png'], tileSize: 256 });
+        }
+        if (!map.getSource('walk-route')) map.addSource('walk-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        const layers = (map.getStyle() && map.getStyle().layers) || [];
+        let firstSymbolId;
+        for (let i = 0; i < layers.length; i++) { if (layers[i].type === 'symbol') { firstSymbolId = layers[i].id; break; } }
+        if (!map.getLayer('landsd-base')) {
+          map.addLayer({ id: 'landsd-base', type: 'raster', source: 'landsd_base', layout: { visibility: useLandsD ? 'visible' : 'none' } }, firstSymbolId);
+          map.addLayer({ id: 'landsd-label', type: 'raster', source: 'landsd_label', layout: { visibility: useLandsD ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.92 } }, firstSymbolId);
+        }
+        if (!map.getSource('openfreemap_3d')) map.addSource('openfreemap_3d', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' });
+        if (!map.getLayer('3d-buildings-hk')) {
+          map.addLayer({
+            id: '3d-buildings-hk',
+            source: 'openfreemap_3d',
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 13,
+            filter: ['!=', ['get', 'hide_3d'], true],
+            layout: { visibility: is3D ? 'visible' : 'none' },
+            paint: {
+              'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 18], 0, '#e7dfd5', 40, '#d6cfc7', 120, '#b8ada2'],
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 18],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.78
+            }
+          }, firstSymbolId);
+        }
+        if (!map.getLayer('walk-route-line')) {
+          map.addLayer({ id: 'walk-route-line', type: 'line', source: 'walk-route', paint: { 'line-color': '#059669', 'line-width': 5, 'line-dasharray': [2, 1] } });
+        }
+      }
+
       function initMap() {
         if (typeof maplibregl === 'undefined') {
           document.getElementById('map3d').innerHTML = '<div style="padding:20px;text-align:center;">地圖引擎載入失敗，請檢查網絡連線。</div>';
@@ -527,45 +652,18 @@
         }
         map = new maplibregl.Map({
           container: 'map3d',
-          center: [114.1694, 22.3120],
-          zoom: 12.2,
-          pitch: 52,
-          bearing: -15,
-          antialias: true,
-          style: {
-            version: 8,
-            glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-            sources: {
-              landsd_base: { type: 'raster', tiles: ['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'Map from Lands Department' },
-              landsd_label: { type: 'raster', tiles: ['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png'], tileSize: 256 },
-              openfreemap: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }
-            },
-            layers: [
-              { id: 'landsd-base', type: 'raster', source: 'landsd_base' },
-              { id: 'landsd-label', type: 'raster', source: 'landsd_label', paint: { 'raster-opacity': 0.9 } },
-              {
-                id: '3d-buildings',
-                source: 'openfreemap',
-                'source-layer': 'building',
-                type: 'fill-extrusion',
-                minzoom: 14,
-                filter: ['!=', ['get', 'hide_3d'], true],
-                paint: {
-                  'fill-extrusion-color': '#d6cfc7',
-                  'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 18],
-                  'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-                  'fill-extrusion-opacity': 0.62
-                }
-              }
-            ]
-          }
+          style: 'https://tiles.openfreemap.org/styles/liberty',
+          center: [114.1615, 22.2835],
+          zoom: 15.6,
+          pitch: 55,
+          bearing: -18,
+          antialias: true
         });
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-        map.on('load', () => {
-          map.addSource('walk-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          map.addLayer({ id: 'walk-route-line', type: 'line', source: 'walk-route', paint: { 'line-color': '#059669', 'line-width': 5, 'line-dasharray': [2, 1] } });
-          renderMarkers();
-        });
+        map.on('style.load', () => { add3DAndOverlays(); renderMarkers(); });
+        map.on('error', () => {});
+        renderMarkers();
+        setTimeout(() => { if (map) map.resize(); }, 350);
         window.addEventListener('resize', () => { if (map) map.resize(); });
       }
 
@@ -584,7 +682,7 @@
           markers.push(mk);
         });
 
-        const combined = SPOTS.concat(osmSpots).filter(s => currentDistrict === 'all' || s.dist === currentDistrict || s.dist === 'osm');
+        const combined = cloudSpots.concat(SPOTS, osmSpots).filter(s => currentDistrict === 'all' || s.dist === currentDistrict || s.dist === 'osm');
         combined.forEach(s => {
           const isOSM = s.source === 'OSM 實時';
           const color = currentMode === 'clean' ? '#0284c7' : (isOSM ? '#ea580c' : '#059669');
@@ -618,7 +716,7 @@
 
       function renderSpotList() {
         const list = document.getElementById('spotList');
-        const filtered = SPOTS.concat(osmSpots).filter(s => currentDistrict === 'all' || s.dist === currentDistrict || s.dist === 'osm');
+        const filtered = cloudSpots.concat(SPOTS, osmSpots).filter(s => currentDistrict === 'all' || s.dist === currentDistrict || s.dist === 'osm');
         document.getElementById('spotCountTag').textContent = filtered.length + ' 個點位';
         document.getElementById('listHeading').textContent = currentMode === 'clean' ? '🌿 行人淨風參考點（主動避開吸煙集中區）' : '📍 精選通風合規點（避開 HK$3,000 伏位）';
         list.innerHTML = '';
@@ -700,9 +798,18 @@
         is3D = !is3D;
         if (map) {
           map.easeTo({ pitch: is3D ? 55 : 0, duration: 500 });
-          if (map.getLayer('3d-buildings')) map.setLayoutProperty('3d-buildings', 'visibility', is3D ? 'visible' : 'none');
+          if (map.getLayer('3d-buildings-hk')) map.setLayoutProperty('3d-buildings-hk', 'visibility', is3D ? 'visible' : 'none');
         }
         showToast(is3D ? '🏙️ 已開啟 3D 立體樓宇視角' : '🗺️ 已切換 2D 平面地圖');
+      });
+
+      document.getElementById('btnToggleLandsD').addEventListener('click', () => {
+        useLandsD = !useLandsD;
+        if (map && map.getLayer('landsd-base')) {
+          map.setLayoutProperty('landsd-base', 'visibility', useLandsD ? 'visible' : 'none');
+          map.setLayoutProperty('landsd-label', 'visibility', useLandsD ? 'visible' : 'none');
+        }
+        showToast(useLandsD ? '🗺️ 已切換香港地政總署實景底圖' : '🏙️ 已切回 3D 向量街道底圖');
       });
 
       document.getElementById('btnMyLoc').addEventListener('click', () => {
@@ -792,13 +899,14 @@
         });
       }
 
-      function voteWar(side) {
+      async function voteWar(side) {
         const dist = document.getElementById('warDistrictSelect').value;
         if (!warScores[dist]) warScores[dist] = { clean: 10, smoke: 10 };
         warScores[dist][side] += 1;
         localStorage.setItem('ycp_war_v32', JSON.stringify(warScores));
         renderWarBoard();
         showToast((side === 'clean' ? '🌿 淨風守護隊' : '🚬 乖乖避雷隊') + ' 為【' + dist + '】+1 分！');
+        try { await sbFetch('ycp_war_votes?on_conflict=district', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ district: dist, clean: warScores[dist].clean, smoke: warScores[dist].smoke }) }); } catch (e) {}
       }
 
       document.getElementById('btnVoteClean').addEventListener('click', () => voteWar('clean'));
@@ -820,16 +928,17 @@
         });
       }
 
-      document.getElementById('btnPostReview').addEventListener('click', () => {
+      document.getElementById('btnPostReview').addEventListener('click', async () => {
         const inp = document.getElementById('reviewText');
         const txt = inp.value.trim();
         if (!txt) return;
         const dist = document.getElementById('warDistrictSelect').value;
-        reviews.unshift({ text: txt, dist: dist, likes: 1 });
+        reviews.unshift({ id: null, text: txt, dist: dist, likes: 1 });
         localStorage.setItem('ycp_reviews_v32', JSON.stringify(reviews));
         inp.value = '';
         renderReviews();
         showToast('💬 街坊短評已上牆！');
+        try { const c = await sbFetch('ycp_reviews', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ dist: dist, text: txt, likes: 1 }) }); if (c && c[0]) reviews[0].id = c[0].id; } catch (e) {}
       });
 
       document.getElementById('avoidSlider').addEventListener('input', (e) => {
@@ -889,7 +998,7 @@
         });
       }
 
-      document.getElementById('reportForm').addEventListener('submit', (e) => {
+      document.getElementById('reportForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const distId = document.getElementById('repDistrict').value;
         const name = document.getElementById('repName').value.trim();
@@ -899,9 +1008,10 @@
         const jLat = dObj.lat + (Math.random() - 0.5) * 0.004;
         const jLng = dObj.lng + (Math.random() - 0.5) * 0.004;
         if (type === 'warn') STATUTORY_NSAS.push({ name: '⚠️ 街坊報料伏位：' + name, lat: jLat, lng: jLng, r: 60 });
-        else SPOTS.unshift({ id: 'u-' + Date.now(), dist: distId, name: name, lat: jLat, lng: jLng, wind: '街坊實測', note: note, source: '街坊報料' });
+        else cloudSpots.unshift({ id: 'u-' + Date.now(), dist: distId, name: name, lat: jLat, lng: jLng, wind: '街坊實測', note: note, source: '☁️ 雲端報料' });
         renderSpotList(); renderMarkers(); e.target.reset();
         showToast('📤 多謝報料！已即時更新到全港 3D 地圖。');
+        try { await sbFetch('ycp_spots', { method: 'POST', body: JSON.stringify({ dist: distId, name: name, lat: jLat, lng: jLng, spot_type: type, note: note }) }); } catch (err) {}
       });
 
       loadHKO();
@@ -911,6 +1021,7 @@
       renderQuiz();
       renderStamps();
       initMap();
+      syncFromCloud();
     })();
   </script>
 </body>
