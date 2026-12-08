@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>菸剷 Pro v3.4｜全港 18 區 3D 實景地圖修復 × Supabase 雲端同步</title>
+  <title>菸剷 Pro v4.0｜全港 18 區 3D 避雷雷達 × 三語急救 × 靈籤護身符</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -56,65 +56,79 @@
     .pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--surface); font-weight: 700; }
     .pill-gold { background: var(--gold-soft); border-color: #fde68a; color: #92400e; }
     .pill-cloud { cursor: pointer; background: var(--mint-soft); border-color: #a7f3d0; color: #065f46; }
-    .modal-bg { position: fixed; inset: 0; background: rgba(24,24,27,0.5); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface); }
+    .lang-btn { border: none; background: transparent; padding: 4px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer; color: var(--muted); }
+    .lang-btn.active { background: var(--ink); color: #fff; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(24,24,27,0.55); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-bg.open { display: flex; }
-    .modal-card { background: var(--surface); border-radius: 16px; max-width: 460px; width: 100%; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.2); }
+    .modal-card { background: var(--surface); border-radius: 16px; max-width: 460px; width: 100%; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.22); }
 
-    .nav-wrap { max-width: 1220px; margin: 12px auto 0; padding: 0 16px; }
-    .nav-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .nav-wrap { max-width: 1240px; margin: 8px auto 0; padding: 0 14px; }
+    .nav-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .nav-tabs::-webkit-scrollbar { display: none; }
-    .nav-tab { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 10px 16px; border-radius: 999px; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: all 0.18s ease; }
-    .nav-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 4px 12px rgba(24, 24, 27, 0.18); }
+    .nav-tab { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.16s ease; }
+    .nav-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 4px 10px rgba(24, 24, 27, 0.16); }
 
-    .container { max-width: 1220px; margin: 12px auto 40px; padding: 0 16px; }
+    .container { max-width: 1240px; margin: 10px auto 36px; padding: 0 14px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .grid-map { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-map { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: start; }
 
-    .map-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .map-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-    .mode-switch { display: inline-flex; background: var(--surface-soft); border-radius: 999px; padding: 3px; border: 1px solid var(--border); }
-    .mode-btn { border: none; background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; cursor: pointer; color: var(--muted); }
+    .map-card { padding: 0; overflow: hidden; position: relative; }
+    .map-float-top { position: absolute; top: 10px; left: 10px; right: 50px; z-index: 10; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .map-float-top > * { pointer-events: auto; }
+    .glass-bar { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border: 1px solid rgba(231, 223, 213, 0.95); border-radius: 12px; padding: 6px 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    .mode-switch { display: inline-flex; background: var(--surface-soft); border-radius: 999px; padding: 2px; border: 1px solid var(--border); flex-shrink: 0; }
+    .mode-btn { border: none; background: transparent; padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--muted); white-space: nowrap; }
     .mode-btn.active-smoke { background: var(--orange); color: #fff; }
     .mode-btn.active-clean { background: var(--mint); color: #fff; }
-    .map-controls-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .map-controls-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 3px 0 0; scrollbar-width: none; }
     .map-controls-scroll::-webkit-scrollbar { display: none; }
 
-    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 7px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s ease; }
+    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 6px 10px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
     .btn:hover { background: var(--surface-soft); }
     .btn-primary { background: var(--orange); color: #fff; border-color: var(--orange); }
     .btn-primary:hover { background: #c2410c; }
     .btn-mint { background: var(--mint); color: #fff; border-color: var(--mint); }
     .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-    .search-row { display: flex; gap: 8px; }
-    .input { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.9rem; background: var(--surface); color: var(--ink); }
-    .district-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+    .search-row { display: flex; gap: 6px; align-items: center; }
+    .input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.88rem; background: var(--surface); color: var(--ink); }
+    .district-bar { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
     .district-bar::-webkit-scrollbar { display: none; }
-    .dist-chip { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-soft); color: var(--ink); padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .dist-chip { flex: 0 0 auto; border: 1px solid var(--border); background: rgba(255,255,255,0.92); color: var(--ink); padding: 4px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
     .dist-chip.active { background: var(--orange); color: #fff; border-color: var(--orange); }
 
-    .map-canvas-wrap { position: relative; width: 100%; height: 540px; min-height: 380px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #e8e2d9; }
+    .map-canvas-wrap { position: relative; width: 100%; height: 640px; min-height: 430px; background: #e8e2d9; }
     #map3d { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .map-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; color: var(--muted); align-items: center; justify-content: space-between; }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    .map-float-bottom { position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; pointer-events: none; }
+    .map-float-bottom > * { pointer-events: auto; }
+    .wind-pill { background: rgba(24, 24, 27, 0.86); color: #fff; padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; backdrop-filter: blur(6px); }
+    .pick-banner { display: none; background: #18181b; color: #fff; padding: 8px 12px; font-size: 0.82rem; font-weight: 700; text-align: center; }
+    .pick-banner.active { display: block; }
 
-    .spot-list { display: flex; flex-direction: column; gap: 10px; max-height: 540px; overflow-y: auto; }
-    .spot-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
-    .spot-item:hover { border-color: var(--orange); transform: translateY(-1px); }
-    .spot-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .spot-name { font-weight: 900; font-size: 0.96rem; }
-    .tag { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    .pin-wrap { position: relative; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pin-core { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.32); position: relative; z-index: 2; }
+    .pin-pulse { position: absolute; inset: -4px; border-radius: 50%; animation: pulse 2s ease-out infinite; z-index: 1; }
+    @keyframes pulse { 0% { transform: scale(0.85); opacity: 0.75; } 100% { transform: scale(1.7); opacity: 0; } }
+
+    .spot-list { display: flex; flex-direction: column; gap: 8px; max-height: 540px; overflow-y: auto; }
+    .spot-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); transition: border-color 0.15s ease; }
+    .spot-item:hover { border-color: var(--orange); }
+    .spot-item.dimmed { opacity: 0.52; background: #f5f5f4; }
+    .spot-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .spot-name { font-weight: 900; font-size: 0.94rem; }
+    .tag { font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
     .tag-ok { background: var(--mint-soft); color: var(--mint); }
     .tag-warn { background: var(--red-soft); color: var(--red); }
     .tag-orange { background: var(--orange-soft); color: var(--orange); }
-    .spot-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
-    .spot-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    .data-note { background: var(--orange-soft); border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; color: #7c2d12; margin-bottom: 12px; }
+    .spot-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .spot-actions { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+    #talismanPreview { max-width: 240px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin: 10px auto 0; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.14); }
 
-    .fortune-box { text-align: center; padding: 18px; background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%); border: 2px solid #fdba74; border-radius: 16px; }
+    .fortune-box { text-align: center; padding: 16px; background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%); border: 2px solid #fdba74; border-radius: 16px; }
     .cylinder { font-size: 3.2rem; display: inline-block; margin: 6px 0; transition: transform 0.15s ease; }
     .cylinder.shaking { animation: shake 0.45s ease-in-out infinite; }
     @keyframes shake { 0%, 100% { transform: rotate(0deg) translateY(0); } 25% { transform: rotate(-16deg) translateY(-4px); } 50% { transform: rotate(16deg) translateY(2px); } 75% { transform: rotate(-12deg) translateY(-3px); } }
@@ -165,74 +179,72 @@
           <rect x="24" y="48" width="16" height="5" rx="2" fill="#fed7aa"/>
         </svg>
         <div>
-          <div class="brand-title">菸剷 Pro <span class="badge-v">v3.4 3D修復×雲端</span></div>
-          <div class="brand-sub">全港 18 區 3D 淨風避雷地圖・唔講 B2B，只幫你保住 HK$3,000 金牛</div>
+          <div class="brand-title"><span data-i18n="brandTitle">菸剷 Pro</span> <span class="badge-v">v4.0</span></div>
         </div>
       </div>
       <div class="top-status">
-        <span class="pill" id="hkoBadge">🌤️ 天文台載入中…</span>
-        <span class="pill pill-gold" id="walletBadge">💵 保住金牛：HK$3,000</span>
-        <button class="pill pill-cloud" id="cloudBadge" type="button">☁️ 雲端設定</button>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="tc">繁</button>
+          <button class="lang-btn" data-lang="sc">简</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <span class="pill" id="hkoBadge">🌤️ 天文台載入中</span>
+        <span class="pill pill-gold" id="walletBadge">💵 HK$3,000</span>
+        <button class="pill pill-cloud" id="cloudBadge" type="button">☁️ 雲端</button>
       </div>
     </div>
   </header>
 
   <nav class="nav-wrap">
     <div class="nav-tabs" role="tablist">
-      <button class="nav-tab active" data-tab="tab-map">🗺️ 全港 18 區 3D 地圖</button>
-      <button class="nav-tab" data-tab="tab-fun">🎋 阿橙求籤 × 18 區大戰</button>
-      <button class="nav-tab" data-tab="tab-quiz">🍜 譚仔換算 × 2026 伏位快測</button>
-      <button class="nav-tab" data-tab="tab-stamps">🏆 18 區集郵冊 × 街坊報料</button>
+      <button class="nav-tab active" data-tab="tab-map" data-i18n="tabMap">🗺️ 3D 避雷雷達</button>
+      <button class="nav-tab" data-tab="tab-fun" data-i18n="tabFun">🎋 靈籤護身符 × 18 區大戰</button>
+      <button class="nav-tab" data-tab="tab-quiz" data-i18n="tabQuiz">🍜 譚仔換算 × 2026 快測</button>
+      <button class="nav-tab" data-tab="tab-stamps" data-i18n="tabStamps">📍 插針報料 × 18 區集郵</button>
     </div>
   </nav>
 
   <main class="container">
     <section id="tab-map" class="tab-panel active">
-      <div class="data-note">
-        <strong>📡 官方開放數據實話實說：</strong>香港政府 <strong>並無</strong> 開放街頭橙色煙灰桶或吸煙點 API，只係 CSDI／DATA.GOV.HK 開放咗「法定公共運輸設施禁煙區」數據。所以本站用 <strong>官方禁煙區負向地理圍欄（紅圈）＋ OSM 實時掃描 ＋ 街坊眾籌</strong> 三合一保你平安！
-      </div>
-
       <div class="grid-map">
         <div class="card map-card">
-          <div class="map-toolbar">
-            <div class="mode-switch">
-              <button class="mode-btn active-smoke" id="btnModeSmoke">🚬 煙剷避雷模式</button>
-              <button class="mode-btn" id="btnModeClean">🌿 行人淨風模式</button>
-            </div>
-            <div class="map-controls-scroll">
-              <button class="btn btn-primary" id="btnScanOSM">📡 掃描附近 OSM</button>
-              <button class="btn" id="btnToggle3D">🏙️ 切換 3D／2D</button>
-              <button class="btn" id="btnToggleLandsD">🗺️ 地政總署底圖</button>
-              <button class="btn" id="btnMyLoc">📍 我嘅位置</button>
-              <button class="btn" id="btnClearRoute">🧹 清路線</button>
-            </div>
-          </div>
-
-          <div class="search-row">
-            <input class="input" id="searchInput" type="text" placeholder="搜尋全港大廈／港鐵站（例：旺角朗豪坊、觀塘 APM、銅鑼灣時代廣場）" />
-            <button class="btn btn-dark" id="btnSearch">搜尋</button>
-          </div>
-
-          <div class="district-bar" id="districtBar"></div>
-
+          <div class="pick-banner" id="pickBanner">📌 報料選位模式：請直接喺下面 3D 地圖點擊你想標記嘅位置！（自動檢查禁煙區紅圈）</div>
           <div class="map-canvas-wrap">
             <div id="map3d"></div>
-          </div>
-
-          <div class="map-legend">
-            <div>
-              <span><i class="dot" style="background:#059669"></i>精選通風合規點</span>
-              <span style="margin-left:8px"><i class="dot" style="background:#ea580c"></i>OSM 實時點位</span>
-              <span style="margin-left:8px"><i class="dot" style="background:#dc2626"></i>法定禁煙區紅圈（HK$3,000）</span>
+            <div class="map-float-top">
+              <div class="glass-bar">
+                <div class="search-row">
+                  <div class="mode-switch">
+                    <button class="mode-btn active-smoke" id="btnModeSmoke">🚬 避雷</button>
+                    <button class="mode-btn" id="btnModeClean">🌿 淨風</button>
+                  </div>
+                  <input class="input" id="searchInput" type="text" placeholder="搜尋大廈／港鐵站（例：朗豪坊、APM）" style="padding:6px 10px;" />
+                  <button class="btn btn-dark" id="btnSearch">搜</button>
+                </div>
+                <div class="map-controls-scroll">
+                  <button class="btn btn-primary" id="btnMyLoc">🎯 最近 300m</button>
+                  <button class="btn" id="btnScanOSM">📡 掃描 OSM</button>
+                  <button class="btn" id="btnToggle3D">🏙️ 3D/2D</button>
+                  <button class="btn" id="btnToggleLandsD">🗺️ 地政底圖</button>
+                  <button class="btn" id="btnClearRoute">🧹 清路線</button>
+                </div>
+              </div>
+              <div class="district-bar" id="districtBar"></div>
             </div>
-            <div id="routeInfo" style="font-weight:700;color:var(--ink);">點擊右側點位可畫真實步行路線</div>
+            <div class="map-float-bottom">
+              <div class="wind-pill" id="windBadge">🌬️ 實時風向載入中…</div>
+              <div class="wind-pill" id="routeInfo" style="background:rgba(5,150,105,0.92);">📍 撳右邊點位畫步行路線</div>
+            </div>
           </div>
         </div>
 
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;font-size:1.05rem;" id="listHeading">📍 精選合規通風點（全港 18 區）</h3>
-            <span class="tag tag-orange" id="spotCountTag">24 個點位</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;font-size:1rem;" id="listHeading">🎯 離你最近點位（按距離排序）</h3>
+            <span class="tag tag-orange" id="spotCountTag">24 點</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;" id="cleanWindAdvice">
+            📡 官方開放數據只有 CSDI/TACO「法定禁煙區紅圈」，合法點位靠 OSM＋街坊「仲喺度／已拆桶」實時投票！
           </div>
           <div class="spot-list" id="spotList"></div>
         </div>
@@ -242,33 +254,45 @@
     <section id="tab-fun" class="tab-panel">
       <div class="grid-2">
         <div class="card">
-          <h3 style="margin-top:0;">🎋 阿橙今日求籤筒（測今日中 HK$3,000 運程）</h3>
+          <h3 style="margin-top:0;">🎋 阿橙靈籤 × 9:16 IG Story 護身符生圖</h3>
           <div class="fortune-box">
             <div class="cylinder" id="fortuneCylinder">🎋</div>
-            <div style="font-size:0.88rem;color:var(--muted);margin-bottom:10px;">出街前搖一搖，睇下阿橙隊長今日點提點你！</div>
-            <button class="btn btn-primary" id="btnDrawFortune" style="padding:10px 20px;font-size:0.95rem;">🎲 搖籤求今日運程</button>
+            <div style="font-size:0.86rem;color:var(--muted);margin-bottom:8px;">搖一搖抽今日運程，仲可以一鍵生成港式復古護身符圖貼上 IG Story / Threads！</div>
+            <button class="btn btn-primary" id="btnDrawFortune" style="padding:9px 18px;font-size:0.92rem;">🎲 搖籤求今日護身符</button>
             <div class="fortune-result" id="fortuneResult" style="display:none;"></div>
+            <img id="talismanPreview" alt="阿橙靈籤護身符預覽" />
           </div>
 
-          <div class="card" style="margin-top:16px;background:var(--gold-soft);border-color:#fde68a;">
-            <h4 style="margin:0 0 6px;">🧋 獨立開發・純 B2C 輕量支持（無 B2B、無煙草廣告）</h4>
-            <p style="margin:0 0 10px;font-size:0.85rem;color:#78350f;">
-              覺得阿橙幫你慳返 HK$3,000？請阿橙飲杯凍檸茶（HK$18 一次性買斷構想），即刻試玩限定 <strong>「金牛防禦金色皮膚」</strong>！仲預留咗<strong>附近 50 米樓上 Cafe／涼茶舖／口氣糖順路優惠</strong>位。
+          <div class="card" style="margin-top:14px;background:var(--gold-soft);border-color:#fde68a;">
+            <h4 style="margin:0 0 6px;">🧋 純 B2C 支持（請阿橙飲凍檸茶 HK$18）× 附近 50m 順路優惠</h4>
+            <p style="margin:0 0 8px;font-size:0.84rem;color:#78350f;">
+              無煙草廣告、無 B2B！撳掣解鎖「金牛防禦金色皮膚」兼預覽 <strong>PayMe/FPS 打賞</strong> 同 <strong>50 米涼茶／口氣糖優惠卡</strong>：
             </p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="btnToggleGoldSkin">🧋 試開「凍檸茶金牛皮膚」</button>
-              <button class="btn" id="btnTouristMode">✈️ 預覽遊客避雷話術</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnToggleGoldSkin">🧋 試開金牛皮膚</button>
+              <button class="btn btn-dark" id="btnOpenTip">💳 FPS / PayMe 打賞窗</button>
+              <button class="btn" id="btnTouristMode">🍵 附近 50m 商戶優惠</button>
             </div>
             <div id="touristPreview" style="display:none;margin-top:10px;padding:10px;background:#fff;border-radius:10px;border:1px solid #fde68a;font-size:0.82rem;">
-              <strong>✈️ 2026 訪港旅客避罰款急用卡（小紅書／Trip.com 爆款構想）：</strong><br/>
-              「香港 2026 新例：排隊吸煙、學校／醫院門口 3 米內、大部分巴士總站一律罰 <strong>HK$3,000</strong>！唔好行住食，用 3D 地圖搵綠色通風點再停低。」
+              <strong>🍵 順路清潤合作構想（距合法點位 &lt; 50m）：</strong><br/>
+              • <strong>街角涼茶舖</strong>：出示「菸剷 Pro」綠點打卡，五花茶減 HK$3。<br/>
+              • <strong>樓上 Cafe / 便利店</strong>：無糖薄荷糖／凍檸茶順路自取優惠。
             </div>
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="background:var(--mint-soft);border-color:#a7f3d0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3 style="margin:0;font-size:1rem;">🔥 每日守區「清風連簽 Streak」</h3>
+              <span class="tag tag-ok" id="streakBadge">連簽 0 日</span>
+            </div>
+            <p style="margin:6px 0 8px;font-size:0.82rem;color:#065f46;">每日守規矩／零煙打卡一次，幫你所屬區域加 2 分兼儲連簽記錄！</p>
+            <button class="btn btn-mint" id="btnDailyCheckin">✅ 今日守區打卡（+2 分）</button>
+          </div>
+
           <div class="card">
-            <h3 style="margin-top:0;">⚔️ 18 區清風 vs 煙剷陣營大戰</h3>
+            <h3 style="margin-top:0;">⚔️ 18 區清風 vs 避雷陣營大戰</h3>
             <p style="margin:0 0 10px;font-size:0.84rem;color:var(--muted);">
               唔好淨係鬧交，揀你嘅陣營同所屬區域打卡加分，睇下今日邊區最守規矩！
             </p>
@@ -348,19 +372,23 @@
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;">📢 街坊實時報料（共建香港點位）</h3>
-          <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">
-            政府唔會幫你記低邊個橙桶拆咗，全靠街坊互助！報料後即時加落今次地圖。
+          <h3 style="margin-top:0;">📌 精準插針報料（告別隨機座標）</h3>
+          <p style="font-size:0.83rem;color:var(--muted);margin-top:0;">
+            撳下面個掣返去 3D 地圖直接點選準確位置，系統會自動檢查有冇踩中 10 大法定禁煙區紅圈！
           </p>
-          <form id="reportForm" style="display:flex;flex-direction:column;gap:10px;">
+          <form id="reportForm" style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button class="btn btn-dark" id="btnPickOnMap" type="button">📍 去 3D 地圖撳位插針</button>
+              <span id="pickedCoordLabel" style="font-size:0.8rem;color:var(--mint);font-weight:700;">未選座標（請先在地圖插針）</span>
+            </div>
             <select class="input" id="repDistrict"></select>
             <input class="input" id="repName" type="text" placeholder="地點名稱（例：荔枝角 D2 Place 旁空曠位）" required />
             <select class="input" id="repType">
-              <option value="ok">✅ 新發現通風合規點（遠離出入口 3 米）</option>
-              <option value="warn">🚫 伏位警告（呢度拆咗桶／變咗排隊位）</option>
+              <option value="ok">✅ 通風合規點（遠離出入口 3 米）</option>
+              <option value="warn">🚫 伏位警告（拆咗桶／變咗排隊位）</option>
             </select>
-            <input class="input" id="repNote" type="text" placeholder="備註（例：海風夠大、唔會吹入商場）" />
-            <button class="btn btn-primary" type="submit">📤 即時上載到地圖</button>
+            <input class="input" id="repNote" type="text" placeholder="備註（例：海風大、無阻行人）" />
+            <button class="btn btn-primary" type="submit">📤 上載準確點位到全港地圖</button>
           </form>
         </div>
       </div>
@@ -385,6 +413,25 @@
           <button class="btn" id="btnCloseCloud" type="button">關閉</button>
           <button class="btn btn-mint" id="btnSaveCloud" type="button">💾 儲存並立即同步</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="talismanCanvas" width="720" height="1280" style="display:none;"></canvas>
+
+  <div class="modal-bg" id="tipModal">
+    <div class="modal-card" style="text-align:center;">
+      <h3 style="margin-top:0;">🧋 請阿橙隊長飲杯凍檸茶（HK$18）</h3>
+      <p style="font-size:0.84rem;color:var(--muted);">
+        純 B2C 獨立開發支持，幫你保住 HK$3,000 金牛！你可以喺度換上你真實嘅 <strong>PayMe / 轉數快 FPS QR Code</strong>，零手續費收款。
+      </p>
+      <div style="padding:18px;border:2px dashed var(--orange);border-radius:14px;background:var(--orange-soft);margin:10px 0;">
+        <div style="font-size:2.4rem;">🍊🧋</div>
+        <div style="font-weight:900;font-size:1.05rem;">HK$18 · 解鎖金牛防禦皮膚</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn btn-primary" id="btnMockPay" type="button">✅ 模擬已請飲茶（解鎖皮膚）</button>
+        <button class="btn" id="btnCloseTip" type="button">關閉</button>
       </div>
     </div>
   </div>
