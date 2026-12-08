@@ -3,590 +3,347 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>菸剷 Pro｜3D 都市無煙分流與物業合規引擎（2026 原型）</title>
-  <meta name="description" content="結合香港地政總署 CSDI 3D 空間步行網與 2026 年最新控煙法例（HK$3,000 定額罰款、3 米禁煙緩衝與排隊禁煙），為高密度商廈提供雙向無煙分流與 B2B ESG 合規分析。" />
+  <title>菸剷 Pro｜阿橙隊長 3D 香港避雷雷達 × 金牛保衛戰（2026 政府真實地圖版）</title>
+  <meta name="description" content="串接香港地政總署地圖 API、OpenFreeMap 真 3D 建築、香港天文台實時雨量與全港地點搜尋，以港式幽默與 2026 年 HK$3,000 新控煙法例守護你的荷包與路人清風。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181A'/%3E%3Cpath d='M16 24h32l-4 30H20z' fill='%23FF6B00'/%3E%3Cpath d='M14 24c0-7 8-12 18-12s18 5 18 12z' fill='%233A3A40'/%3E%3Crect x='19' y='28' width='11' height='7' rx='3' fill='%2300E5C3'/%3E%3Crect x='34' y='28' width='11' height='7' rx='3' fill='%2300E5C3'/%3E%3Crect x='30' y='30' width='4' height='2.5' fill='%2318181A'/%3E%3Cpath d='M22 10c4-4 10-4 14 0' stroke='%232FE6B6' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     :root {
-      --paper: #F7F7F5;
-      --paper-raised: #FFFFFF;
-      --paper-deep: #EDEDEA;
-      --gray-track: #E3E3DF;
-      --ink: #18181A;
-      --text: #2C2C30;
-      --text-muted: #626268;
-      --text-faint: #8A8A91;
-      --rule: rgba(24, 24, 26, 0.10);
-      --rule-strong: rgba(24, 24, 26, 0.22);
-
-      --kinpaku: #E2BE67;
-      --kinpaku-vivid: #ECCB78;
-      --kinpaku-deep: #967428;
-      --on-gold: #1C1910;
-
-      --patina: #2C7A72;
-      --patina-deep: #1E5B55;
-      --patina-soft: rgba(44, 122, 114, 0.11);
-
-      --vermilion: #B83B28;
-      --vermilion-soft: rgba(184, 59, 40, 0.10);
-
-      --cap-lift: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 0 rgba(24, 24, 26, 0.14), 0 2px 4px rgba(24, 24, 26, 0.06);
-      --cap-press: inset 0 1px 2px rgba(24, 24, 26, 0.18);
-      --track-recess: inset 0 1px 3px rgba(24, 24, 26, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.72);
-      --card-lift: 0 1px 2px rgba(24, 24, 26, 0.05), 0 6px 16px rgba(24, 24, 26, 0.04);
-      --led-glow: 0 0 0 1px rgba(24, 24, 26, 0.15), 0 0 6px rgba(226, 190, 103, 0.85);
-
+      --bg: #F6F5F0; --surface: #FFFFFF; --surface-alt: #EFECE4;
+      --ink: #161618; --text: #27272B; --muted: #606068;
+      --rule: rgba(22, 22, 24, 0.11); --rule-strong: rgba(22, 22, 24, 0.24);
+      --orange: #FF6B00; --orange-soft: rgba(255, 107, 0, 0.12);
+      --gold: #E5B94C; --gold-ink: #241B05;
+      --patina: #128574; --patina-soft: rgba(18, 133, 116, 0.12);
+      --vermilion: #D43524; --vermilion-soft: rgba(212, 53, 36, 0.11);
+      --shadow-card: 0 2px 6px rgba(22, 22, 24, 0.06), 0 10px 24px rgba(22, 22, 24, 0.06);
+      --shadow-cap: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 5px rgba(22, 22, 24, 0.12);
       --font-main: 'Times New Roman', 'Songti TC', 'Songti SC', 'STSong', 'Noto Serif TC', 'PMingLiU', serif;
     }
-
+    body.night-mode {
+      --bg: #0D1017; --surface: #151A24; --surface-alt: #1E2534;
+      --ink: #F5F7FA; --text: #DCE2EC; --muted: #93A0B4;
+      --rule: rgba(255, 255, 255, 0.10); --rule-strong: rgba(255, 255, 255, 0.22);
+      --orange: #FF7B1A; --orange-soft: rgba(255, 123, 26, 0.18);
+      --gold: #F2C95D; --gold-ink: #1B1404;
+      --patina: #20DFB8; --patina-soft: rgba(32, 223, 184, 0.15);
+      --vermilion: #FF5545; --vermilion-soft: rgba(255, 85, 69, 0.16);
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.45);
+      --shadow-cap: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      height: 100%;
-      background-color: var(--paper);
-      color: var(--text);
-      font-family: var(--font-main);
-      font-size: 14px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    button, select, input { font-family: var(--font-main); color: inherit; }
-
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      min-height: 680px;
-      overflow: hidden;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 10px 20px;
-      background: var(--paper-raised);
-      border-bottom: 1px solid var(--rule);
-      flex-shrink: 0;
-      z-index: 20;
-    }
-
-    .brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
-
-    .brand-mark {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding-right: 12px;
-      border-right: 1px solid var(--rule);
-    }
-
-    .brand-emblem {
-      width: 28px; height: 28px; border-radius: 4px;
-      background: var(--ink); color: var(--kinpaku);
-      display: grid; place-items: center;
-      font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
-      box-shadow: var(--cap-lift);
-    }
-
-    .brand-title { font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: 0.03em; line-height: 1.15; }
-    .brand-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; }
-
-    .law-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 3px;
-      background: var(--vermilion-soft);
-      border: 1px solid rgba(184, 59, 40, 0.25);
-      color: var(--vermilion);
-      font-size: 12px; font-weight: 700; white-space: nowrap;
-    }
-
-    .led-dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--kinpaku); box-shadow: var(--led-glow); flex-shrink: 0;
-    }
-    .led-dot.vermilion { background: var(--vermilion); box-shadow: 0 0 0 1px rgba(184, 59, 40, 0.25), 0 0 5px rgba(184, 59, 40, 0.55); }
-    .led-dot.patina { background: var(--patina); box-shadow: 0 0 0 1px rgba(44, 122, 114, 0.25), 0 0 5px rgba(44, 122, 114, 0.5); }
-
-    .segmented {
-      display: inline-flex; padding: 3px; border-radius: 6px;
-      background: var(--paper-deep); box-shadow: var(--track-recess); gap: 2px;
-    }
-
-    .seg-btn {
-      border: none; background: transparent; padding: 5px 12px; border-radius: 4px;
-      font-size: 13px; font-weight: 600; color: var(--text-muted);
-      cursor: pointer; transition: all 0.15s ease;
-      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-main); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; transition: background 0.25s ease, color 0.25s ease; }
+    button, input, select { font-family: var(--font-main); color: inherit; }
+    .app-shell { display: flex; flex-direction: column; height: 100dvh; min-height: 680px; overflow: hidden; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--rule); z-index: 30; flex-shrink: 0; }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-btn { background: transparent; border: none; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left; padding: 2px 6px 2px 2px; border-radius: 10px; transition: transform 0.18s cubic-bezier(.34,1.56,.64,1); }
+    .logo-btn:hover { transform: scale(1.04); }
+    .logo-btn:active { transform: scale(0.95); }
+    .mascot-svg { width: 44px; height: 44px; flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(255, 107, 0, 0.32)); transition: transform 0.25s ease; }
+    .mascot-svg.bounce { animation: mascotHop 0.45s cubic-bezier(.34,1.56,.64,1); }
+    .mascot-svg.panic { animation: mascotShake 0.4s ease-in-out 2; }
+    @keyframes mascotHop { 0%, 100% { transform: translateY(0) rotate(0deg); } 45% { transform: translateY(-7px) rotate(-6deg); } 75% { transform: translateY(1px) rotate(4deg); } }
+    @keyframes mascotShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(4deg); } }
+    .brand-name { font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: 0.03em; display: flex; align-items: center; gap: 6px; }
+    .beta-pill { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--orange); color: #FFFFFF; letter-spacing: 0.04em; }
+    .brand-tagline { font-size: 11px; color: var(--muted); }
+    .status-cluster { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .gold-counter { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 99px; background: linear-gradient(135deg, rgba(229,185,76,0.25), rgba(255,107,0,0.14)); border: 1px solid rgba(229, 185, 76, 0.6); font-size: 12px; font-weight: 700; color: var(--ink); cursor: pointer; transition: transform 0.15s ease; }
+    .gold-counter:hover { transform: translateY(-1px); }
+    .weather-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: var(--surface-alt); border: 1px solid var(--rule); font-size: 11.5px; font-weight: 600; color: var(--text); }
+    .segmented { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--rule); gap: 2px; }
+    .seg-btn { border: none; background: transparent; padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
     .seg-btn:hover { color: var(--ink); }
-    .seg-btn.active { background: var(--paper-raised); color: var(--ink); box-shadow: var(--cap-lift); }
-    .seg-btn.active.mode-clean { color: var(--patina-deep); }
-
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-cap); }
+    .seg-btn.active.clean-active { color: var(--patina); }
+    .theme-btn { border: 1px solid var(--rule-strong); background: var(--surface-alt); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
+    .theme-btn:hover { transform: translateY(-1px); border-color: var(--orange); }
     .workspace { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
     .view-panel { display: none; width: 100%; height: 100%; }
     .view-panel.active { display: flex; }
-
-    .map-stage {
-      flex: 1; min-width: 0; position: relative;
-      background: radial-gradient(circle at 50% 42%, #FAF9F6 0%, #EFEFEA 100%);
-      border-right: 1px solid var(--rule); overflow: hidden;
-    }
-
-    #isoCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
-    #isoCanvas:active { cursor: grabbing; }
-
-    .map-hud-top {
-      position: absolute; top: 14px; left: 14px; right: 14px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; pointer-events: none;
-    }
-
-    .hud-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
-
-    .instrument-pill {
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid var(--rule-strong); border-radius: 6px;
-      padding: 5px 10px; font-size: 12px; font-weight: 600; color: var(--ink);
-      box-shadow: var(--cap-lift); cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px; transition: all 0.14s ease;
-    }
-    .instrument-pill:hover { background: #FFFFFF; transform: translateY(-1px); }
-    .instrument-pill:active { box-shadow: var(--cap-press); transform: translateY(0); }
-    .instrument-pill.is-on { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
-    .instrument-pill.is-on-vermilion { background: var(--vermilion); color: #FFFFFF; border-color: var(--vermilion); }
-
-    .instrument-select {
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid var(--rule-strong); border-radius: 6px;
-      padding: 5px 10px; font-size: 12px; font-weight: 600; color: var(--ink);
-      box-shadow: var(--cap-lift); cursor: pointer; outline: none;
-    }
-
-    .z-caliper {
-      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-      background: rgba(255, 255, 255, 0.95);
-      border: 1px solid var(--rule-strong); border-radius: 8px;
-      padding: 8px 6px; display: flex; flex-direction: column; gap: 4px;
-      box-shadow: var(--card-lift); z-index: 10;
-    }
-
-    .z-caliper-label {
-      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
-      color: var(--text-muted); text-align: center; padding-bottom: 4px;
-      border-bottom: 1px solid var(--rule);
-    }
-
-    .z-btn {
-      border: 1px solid transparent; background: transparent; border-radius: 4px;
-      padding: 6px 8px; font-size: 11px; font-weight: 600; color: var(--text-muted);
-      cursor: pointer; text-align: center; transition: all 0.14s ease; line-height: 1.2;
-    }
-    .z-btn:hover { background: var(--paper-deep); color: var(--ink); }
-    .z-btn.active {
-      background: var(--paper-raised); color: var(--patina-deep);
-      border-color: rgba(44, 122, 114, 0.35); box-shadow: var(--cap-lift);
-    }
-
-    .map-hud-bottom {
-      position: absolute; left: 14px; right: 14px; bottom: 14px;
-      display: flex; align-items: flex-end; justify-content: space-between;
-      gap: 10px; pointer-events: none;
-    }
-
-    .legend-card {
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid var(--rule-strong); border-radius: 6px;
-      padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center;
-      gap: 12px; font-size: 11px; color: var(--text);
-      box-shadow: var(--card-lift); pointer-events: auto;
-    }
-
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-
-    .cam-controls { display: flex; gap: 6px; pointer-events: auto; }
-
-    .cam-btn {
-      width: 30px; height: 30px; border-radius: 6px;
-      border: 1px solid var(--rule-strong); background: rgba(255, 255, 255, 0.95);
-      box-shadow: var(--cap-lift); font-size: 13px; font-weight: 700;
-      cursor: pointer; display: grid; place-items: center;
-    }
-    .cam-btn:hover { background: #FFFFFF; }
-
-    .inspector {
-      width: 380px; flex-shrink: 0; background: var(--paper-raised);
-      display: flex; flex-direction: column; overflow-y: auto;
-      padding: 16px 18px; gap: 14px;
-    }
-
-    .section-eyebrow {
-      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
-      color: var(--text-muted); text-transform: uppercase;
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 6px;
-    }
-
-    .spot-header-card {
-      background: var(--paper); border: 1px solid var(--rule);
-      border-radius: 8px; padding: 12px 14px;
-    }
-
-    .spot-title-row {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      gap: 10px; margin-bottom: 6px;
-    }
-
-    .spot-name { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.25; }
-
-    .score-box {
-      background: var(--paper-raised); border: 1px solid var(--rule-strong);
-      border-radius: 6px; padding: 4px 9px; text-align: right;
-      box-shadow: var(--cap-lift); flex-shrink: 0;
-    }
-    .score-num { font-size: 20px; font-weight: 700; color: var(--patina-deep); line-height: 1.1; }
-    .score-num.risk { color: var(--vermilion); }
-    .score-sub { font-size: 10px; color: var(--text-muted); letter-spacing: 0.06em; }
-
+    .map-stage { flex: 1; min-width: 0; position: relative; border-right: 1px solid var(--rule); background: #E5E7EB; }
+    #map { width: 100%; height: 100%; }
+    .map-overlay-top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 15; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; pointer-events: auto; }
+    .search-box { position: relative; flex: 1; min-width: 230px; max-width: 410px; }
+    .search-input-wrap { display: flex; align-items: center; background: var(--surface); border: 1.5px solid var(--rule-strong); border-radius: 10px; box-shadow: var(--shadow-card); overflow: hidden; }
+    .search-input { flex: 1; border: none; background: transparent; padding: 8px 12px; font-size: 13px; outline: none; color: var(--ink); }
+    .search-btn { border: none; background: var(--orange); color: #FFFFFF; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .search-btn:hover { opacity: 0.9; }
+    .search-dropdown { position: absolute; top: calc(100% + 5px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: var(--shadow-card); max-height: 260px; overflow-y: auto; display: none; z-index: 40; }
+    .search-dropdown.open { display: block; }
+    .search-item { padding: 9px 12px; border-bottom: 1px solid var(--rule); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover { background: var(--surface-alt); }
+    .radar-btn { border: none; border-radius: 10px; padding: 8px 13px; background: linear-gradient(135deg, #128574, #0E6659); color: #FFFFFF; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(18, 133, 116, 0.35); display: inline-flex; align-items: center; gap: 5px; transition: transform 0.15s ease; }
+    .radar-btn:hover { transform: translateY(-1px); }
+    .pill-btn { border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-cap); transition: all 0.14s ease; }
+    .pill-btn:hover { transform: translateY(-1px); }
+    .pill-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+    .pill-btn.active-orange { background: var(--orange); color: #FFFFFF; border-color: var(--orange); }
+    .pill-btn.active-red { background: var(--vermilion); color: #FFFFFF; border-color: var(--vermilion); }
+    .district-rail { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+    .dist-chip { border: 1px solid var(--rule-strong); background: rgba(255, 255, 255, 0.93); color: #161618; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.14s ease; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+    body.night-mode .dist-chip { background: rgba(21, 26, 36, 0.92); color: #F5F7FA; }
+    .dist-chip:hover { transform: translateY(-1px); border-color: var(--orange); }
+    .dist-chip.active { background: var(--orange); color: #FFFFFF; border-color: var(--orange); }
+    .radar-ring { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 3px solid var(--patina); background: radial-gradient(circle, rgba(32,223,184,0.22) 0%, rgba(32,223,184,0) 70%); pointer-events: none; opacity: 0; z-index: 12; }
+    .radar-ring.scanning { animation: radarPulse 1.35s ease-out 2; }
+    @keyframes radarPulse { 0% { transform: scale(0.15); opacity: 0.95; } 100% { transform: scale(2.4); opacity: 0; } }
+    .map-legend { position: absolute; left: 12px; bottom: 34px; z-index: 14; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 11px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; box-shadow: var(--shadow-card); }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .inspector { width: 400px; flex-shrink: 0; background: var(--surface); overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 11px; }
+    .mascot-bubble { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--orange-soft); border: 1px solid rgba(255, 107, 0, 0.34); font-size: 12.5px; line-height: 1.45; color: var(--ink); cursor: pointer; }
+    .food-equiv { background: linear-gradient(135deg, rgba(229,185,76,0.16), rgba(18,133,116,0.08)); border: 1px dashed rgba(229, 185, 76, 0.7); border-radius: 8px; padding: 8px 11px; font-size: 12px; color: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .quiz-box { background: var(--surface-alt); border: 1px solid var(--rule-strong); border-radius: 10px; padding: 10px 12px; }
+    .quiz-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .card { background: var(--surface-alt); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 13px; }
+    .eyebrow { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .spot-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .spot-title { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+    .score-badge { background: var(--surface); border: 1.5px solid var(--patina); border-radius: 8px; padding: 4px 10px; text-align: center; flex-shrink: 0; }
+    .score-badge.risk { border-color: var(--vermilion); }
+    .score-val { font-size: 20px; font-weight: 700; color: var(--patina); line-height: 1.1; }
+    .score-badge.risk .score-val { color: var(--vermilion); }
     .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-    .tag {
-      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px;
-      background: var(--paper-deep); color: var(--text); border: 1px solid var(--rule);
-    }
-    .tag.patina { background: var(--patina-soft); color: var(--patina-deep); border-color: rgba(44, 122, 114, 0.25); }
-    .tag.vermilion { background: var(--vermilion-soft); color: var(--vermilion); border-color: rgba(184, 59, 40, 0.25); }
-    .tag.gold { background: var(--kinpaku); color: var(--on-gold); border-color: rgba(150, 116, 40, 0.35); }
-
-    .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .metric-cell { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; }
-    .metric-k { font-size: 11px; color: var(--text-muted); }
-    .metric-v { font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 2px; }
-
-    .formula-box {
-      background: var(--paper); border-left: 3px solid var(--kinpaku);
-      border-top: 1px solid var(--rule); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-      border-radius: 0 6px 6px 0; padding: 9px 11px; font-size: 12px; color: var(--text);
-    }
-    .formula-math { font-weight: 700; color: var(--ink); margin-bottom: 4px; letter-spacing: 0.02em; }
-
-    .route-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; }
-    .route-steps { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
-    .route-steps li { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; }
-    .step-badge {
-      width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #FFFFFF;
-      font-size: 11px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
-    }
-
-    .ugc-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
-    .btn-action {
-      width: 100%; padding: 8px 11px; border-radius: 6px;
-      border: 1px solid var(--rule-strong); background: var(--paper-raised);
-      box-shadow: var(--cap-lift); font-size: 12.5px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between; transition: all 0.14s ease;
-    }
-    .btn-action:hover { background: var(--paper); transform: translateY(-1px); }
-    .btn-action:active { box-shadow: var(--cap-press); transform: translateY(0); }
-    .btn-action.primary { background: var(--kinpaku); color: var(--on-gold); border-color: rgba(150, 116, 40, 0.45); }
-    .btn-action.primary:hover { background: var(--kinpaku-vivid); }
-    .btn-action.danger { color: var(--vermilion); border-color: rgba(184, 59, 40, 0.3); }
-
-    .mini-list { display: flex; flex-direction: column; gap: 6px; }
-    .mini-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--rule);
-      background: var(--paper); cursor: pointer; transition: all 0.12s ease;
-    }
-    .mini-row:hover { background: var(--paper-deep); }
-    .mini-row.selected { background: var(--paper-raised); border-color: var(--patina); box-shadow: var(--cap-lift); }
-    .mini-row-title { font-size: 13px; font-weight: 700; color: var(--ink); }
-    .mini-row-meta { font-size: 11px; color: var(--text-muted); }
-
-    .dash-scroll { width: 100%; height: 100%; overflow-y: auto; padding: 22px 28px; }
-    .dash-container { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
-    .dash-head {
-      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-      gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong);
-    }
-    .dash-title { font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1.2; }
-    .dash-desc { font-size: 13.5px; color: var(--text-muted); margin-top: 4px; }
-
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .kpi-card {
-      background: var(--paper-raised); border: 1px solid var(--rule);
-      border-radius: 8px; padding: 14px 16px; box-shadow: var(--card-lift);
-    }
-    .kpi-val { font-size: 28px; font-weight: 700; color: var(--ink); line-height: 1.15; margin: 4px 0; }
-    .kpi-val.patina { color: var(--patina-deep); }
-    .kpi-val.vermilion { color: var(--vermilion); }
-    .kpi-note { font-size: 12px; color: var(--text-muted); }
-
-    .data-table-wrap {
-      background: var(--paper-raised); border: 1px solid var(--rule);
-      border-radius: 8px; overflow-x: auto; box-shadow: var(--card-lift);
-    }
+    .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: var(--surface); border: 1px solid var(--rule); color: var(--text); }
+    .tag.patina { background: var(--patina-soft); color: var(--patina); border-color: rgba(18,133,116,0.3); }
+    .tag.vermilion { background: var(--vermilion-soft); color: var(--vermilion); border-color: rgba(212,53,36,0.3); }
+    .tag.gold { background: var(--gold); color: var(--gold-ink); border-color: rgba(150,116,40,0.4); }
+    .metrics-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .m-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 7px; padding: 7px 9px; }
+    .m-k { font-size: 11px; color: var(--muted); }
+    .m-v { font-size: 14.5px; font-weight: 700; color: var(--ink); margin-top: 1px; }
+    .action-btn { width: 100%; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--rule-strong); background: var(--surface); font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.14s ease; }
+    .action-btn:hover { transform: translateY(-1px); border-color: var(--orange); }
+    .action-btn.primary { background: linear-gradient(135deg, var(--gold), #F0CA65); color: var(--gold-ink); border-color: rgba(150, 116, 40, 0.5); }
+    .action-btn.danger { color: var(--vermilion); border-color: rgba(212, 53, 36, 0.35); }
+    .spot-list { display: flex; flex-direction: column; gap: 6px; }
+    .spot-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); cursor: pointer; transition: all 0.12s ease; }
+    .spot-row:hover { border-color: var(--orange); }
+    .spot-row.selected { border-color: var(--patina); box-shadow: 0 0 0 2px var(--patina-soft); }
+    .dash-scroll { width: 100%; height: 100%; overflow-y: auto; padding: 20px 26px; }
+    .dash-wrap { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow-card); }
+    .kpi-num { font-size: 26px; font-weight: 700; color: var(--ink); margin: 4px 0; }
+    .table-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; box-shadow: var(--shadow-card); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
-    th { background: var(--paper); font-size: 11.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.05em; }
-    tr:last-child td { border-bottom: none; }
-
-    .progress-track {
-      width: 100%; height: 7px; border-radius: 99px;
-      background: var(--paper-deep); box-shadow: var(--track-recess); overflow: hidden;
-    }
-    .progress-fill { height: 100%; border-radius: 99px; background: var(--patina); transition: width 0.3s ease; }
-    .progress-fill.warn { background: var(--kinpaku-deep); }
-    .progress-fill.danger { background: var(--vermilion); }
-
-    .two-col { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
-    .panel-card {
-      background: var(--paper-raised); border: 1px solid var(--rule);
-      border-radius: 8px; padding: 16px 18px; box-shadow: var(--card-lift);
-    }
-    .panel-card h3 { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
-    .bar-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 11px; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 12.5px; }
-
-    .toast {
-      position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%) translateY(14px);
-      background: var(--ink); color: #FFFFFF; padding: 8px 16px; border-radius: 6px;
-      font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-      opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 90;
-    }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--rule); }
+    th { background: var(--surface-alt); font-size: 11.5px; color: var(--muted); }
+    .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+    .bar-bg { height: 8px; border-radius: 99px; background: var(--surface-alt); overflow: hidden; margin-top: 4px; }
+    .bar-fg { height: 100%; border-radius: 99px; background: var(--patina); }
+    .gold-fly { position: fixed; top: 56px; right: 260px; background: linear-gradient(135deg, #F5D26E, #D99B26); color: #1F1502; font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 6px; border: 1.5px solid #8F6410; box-shadow: 0 6px 18px rgba(217, 155, 38, 0.45); pointer-events: none; z-index: 120; animation: flyGold 1.4s ease-out forwards; }
+    @keyframes flyGold { 0% { transform: translateY(20px) scale(0.8); opacity: 0; } 20% { transform: translateY(0) scale(1.08); opacity: 1; } 100% { transform: translateY(-48px) scale(0.95); opacity: 0; } }
+    .toast { position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%) translateY(14px); background: #161618; color: #FFFFFF; padding: 9px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,0.28); opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 110; max-width: 90vw; text-align: center; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    .footer-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 7px 20px; background: var(--paper-deep);
-      border-top: 1px solid var(--rule-strong); font-size: 11.5px; color: var(--text-muted); flex-shrink: 0;
-    }
-
-    .hotline-link {
-      display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 4px;
-      background: var(--patina-soft); color: var(--patina-deep);
-      border: 1px solid rgba(44, 122, 114, 0.28); text-decoration: none; font-weight: 700;
-    }
-    .hotline-link:hover { background: rgba(44, 122, 114, 0.18); }
-
+    .footer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px; background: var(--surface-alt); border-top: 1px solid var(--rule); font-size: 11.5px; color: var(--muted); flex-shrink: 0; }
+    .hotline-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; background: var(--patina-soft); color: var(--patina); border: 1px solid rgba(18, 133, 116, 0.35); text-decoration: none; font-weight: 700; }
+    .spot-marker { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid #FFFFFF; color: #FFFFFF; font-family: var(--font-main); font-weight: 700; font-size: 11px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32); transition: transform 0.16s ease; }
+    .spot-marker:hover { transform: scale(1.18); }
+    .nsa-marker { padding: 3px 7px; border-radius: 99px; background: rgba(212, 53, 36, 0.92); color: #FFFFFF; border: 1.5px solid #FFFFFF; font-family: var(--font-main); font-size: 10.5px; font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 8px rgba(212, 53, 36, 0.45); }
     @media (max-width: 980px) {
       .app-shell { height: auto; min-height: 100dvh; overflow: visible; }
-      .top-bar { flex-wrap: wrap; padding: 10px 14px; }
-      .law-badge { display: none; }
+      .top-bar { flex-wrap: wrap; }
       .view-panel.active { flex-direction: column; }
-      .map-stage { height: 54vh; min-height: 360px; border-right: none; border-bottom: 1px solid var(--rule); }
+      .map-stage { height: 56vh; min-height: 380px; border-right: none; border-bottom: 1px solid var(--rule); }
       .inspector { width: 100%; overflow-y: visible; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .two-col { grid-template-columns: 1fr; }
-      .dash-scroll { padding: 16px 14px; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header class="top-bar">
-      <div class="brand-group">
-        <div class="brand-mark">
-          <div class="brand-emblem">3D</div>
+      <div class="brand-wrap">
+        <button class="logo-btn" type="button" onclick="pokeCaptainOrange()" title="點一下阿橙隊長抽今日避雷金句！">
+          <svg id="mascotSvg" class="mascot-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="阿橙隊長 Logo">
+            <rect width="64" height="64" rx="14" fill="#18181A"/>
+            <path d="M18 11C22 6 29 6 33 10" stroke="#20DFB8" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M27 7C33 3 41 4 45 9" stroke="#E5B94C" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M15 25C15 17.5 22.5 13 32 13C41.5 13 49 17.5 49 25H15Z" fill="#3A3D45"/>
+            <rect x="26" y="17" width="12" height="3.2" rx="1.6" fill="#18181A"/>
+            <path d="M17 25H47L43.5 54C43.2 56 41.6 57.5 39.5 57.5H24.5C22.4 57.5 20.8 56 20.5 54L17 25Z" fill="#FF6B00"/>
+            <path d="M21 29L23.5 52" stroke="#FF9A4D" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+            <rect x="19" y="29" width="11.5" height="7.5" rx="3" fill="#00E5C3" stroke="#18181A" stroke-width="1.6"/>
+            <rect x="33.5" y="29" width="11.5" height="7.5" rx="3" fill="#00E5C3" stroke="#18181A" stroke-width="1.6"/>
+            <path d="M30.5 32.5H33.5" stroke="#18181A" stroke-width="2.2"/>
+            <path d="M21.5 31.5L26 31.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M36 31.5L40.5 31.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M27 42.5C29.5 45.2 34.5 45.2 37 42.5" stroke="#18181A" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M47 39L55 31" stroke="#E5E7EB" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M53 27L58 32L55 35L50 30Z" fill="#E5B94C" stroke="#18181A" stroke-width="1"/>
+          </svg>
           <div>
-            <div class="brand-title">菸剷 Pro</div>
-            <div class="brand-sub">都市 3D 無煙分流與物業合規引擎</div>
+            <div class="brand-name">菸剷 Pro <span class="beta-pill">阿橙 3D 實景</span></div>
+            <div class="brand-tagline">2026 HK$3,000 金牛保衛戰 × 政府真實地圖</div>
           </div>
-        </div>
-        <div class="law-badge" title="2026年1月1日生效：《2025年控煙法例（修訂）條例》">
-          <span class="led-dot vermilion"></span>
-          <span>2026 新例：定額罰款 HK$3,000・3 米出入口及排隊禁煙</span>
+        </button>
+
+        <div class="status-cluster">
+          <div id="goldWalletChip" class="gold-counter" onclick="shareRankCard()" title="點擊複製戰績卡 Share 俾同事！">
+            <span>🐂 已保住 HK$<span id="savedAmount">3,000</span></span>
+            <span id="rankTitle" style="color:var(--orange);">避雷學徒</span>
+          </div>
+          <div id="weatherChip" class="weather-chip"><span id="weatherText">天文台實況連線中...</span></div>
         </div>
       </div>
 
-      <div class="segmented" role="tablist" aria-label="雙向分流模式">
-        <button id="modeSmokerBtn" class="seg-btn active" type="button" onclick="setAppMode('smoker')">
-          <span class="led-dot"></span>合規分流尋點
-        </button>
-        <button id="modeCleanBtn" class="seg-btn mode-clean" type="button" onclick="setAppMode('nonsmoker')">
-          <span class="led-dot patina"></span>非吸煙者避讓路線
-        </button>
-      </div>
-
-      <div class="segmented" role="tablist" aria-label="功能分頁">
-        <button id="tabMapBtn" class="seg-btn active" type="button" onclick="setActiveTab('map')">3D 實景地圖</button>
-        <button id="tabUgcBtn" class="seg-btn" type="button" onclick="setActiveTab('ugc')">48h UGC 狀態</button>
-        <button id="tabEsgBtn" class="seg-btn" type="button" onclick="setActiveTab('esg')">B2B 物管 ESG</button>
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <div class="segmented" role="tablist">
+          <button id="modeSmokerBtn" class="seg-btn active" type="button" onclick="setAppMode('smoker')">合規避雷尋點</button>
+          <button id="modeCleanBtn" class="seg-btn clean-active" type="button" onclick="setAppMode('nonsmoker')">非吸煙者淨風結界</button>
+        </div>
+        <div class="segmented" role="tablist">
+          <button id="tabMapBtn" class="seg-btn active" type="button" onclick="setActiveTab('map')">3D 地圖</button>
+          <button id="tabUgcBtn" class="seg-btn" type="button" onclick="setActiveTab('ugc')">48h 核實榜</button>
+          <button id="tabEsgBtn" class="seg-btn" type="button" onclick="setActiveTab('esg')">B2B ESG</button>
+        </div>
+        <button id="themeToggleBtn" class="theme-btn" type="button" onclick="toggleNightMode()">🌙 夜遊霓虹</button>
       </div>
     </header>
 
     <main class="workspace">
       <section id="viewMap" class="view-panel active">
         <div class="map-stage">
-          <canvas id="isoCanvas" aria-label="香港商廈 3D 立體空間分流地圖"></canvas>
+          <div id="map"></div>
+          <div id="radarRing" class="radar-ring"></div>
 
-          <div class="map-hud-top">
-            <div class="hud-cluster">
-              <select id="districtSelect" class="instrument-select" onchange="setDistrict(this.value)" aria-label="選擇商業區實景">
-                <option value="taikoo">港島東・太古坊（多層冷氣天橋網）</option>
-                <option value="wanchai">灣仔・胡忠大廈一帶（斜坡＋巴士站禁區）</option>
-              </select>
-              <select id="startAnchorSelect" class="instrument-select" onchange="setStartAnchor(this.value)" aria-label="選擇離散起點地標"></select>
+          <div class="map-overlay-top">
+            <div class="search-row">
+              <div class="search-box">
+                <div class="search-input-wrap">
+                  <input id="hkSearchInput" class="search-input" type="text" placeholder="搜尋全港任何商廈／街道／港鐵站（例：時代廣場、IFC、觀塘 apm）..." autocomplete="off" />
+                  <button class="search-btn" type="button" onclick="runHkSearch()">搜尋</button>
+                </div>
+                <div id="searchDropdown" class="search-dropdown"></div>
+              </div>
+              <button class="radar-btn" type="button" onclick="triggerRadarScan()"><span>📡 掃描附近 300 米</span></button>
+              <button id="btnRain" class="pill-btn" type="button" onclick="toggleFilter('rain')">☔ 落雨有瓦遮頭</button>
+              <button id="btnStealth" class="pill-btn" type="button" onclick="toggleFilter('stealth')">🥷 極度隱蔽</button>
+              <button id="btn3D" class="pill-btn active-orange" type="button" onclick="toggle3DBuildings()">🏙️ 真 3D 建築</button>
+              <button id="btnBuffer" class="pill-btn active-red" type="button" onclick="toggleFilter('buffer')">🚫 HK$3,000 禁區</button>
             </div>
-
-            <div class="hud-cluster">
-              <button id="btnRain" class="instrument-pill" type="button" onclick="toggleFilter('rain')"><span>落雨模式（有瓦遮頭）</span></button>
-              <button id="btnStealth" class="instrument-pill" type="button" onclick="toggleFilter('stealth')"><span>極度隱蔽（避開正門）</span></button>
-              <button id="btnBuffer" class="instrument-pill is-on-vermilion" type="button" onclick="toggleFilter('buffer')"><span>3 米禁區＋排隊緩衝</span></button>
-            </div>
+            <div class="district-rail" id="districtRail"></div>
           </div>
 
-          <div class="z-caliper" aria-label="Z軸樓層過濾">
-            <div class="z-caliper-label">Z 軸高度</div>
-            <button id="zAllBtn" class="z-btn active" type="button" onclick="setZLayer('all')">全部<br/>All Z</button>
-            <button id="zBridgeBtn" class="z-btn" type="button" onclick="setZLayer('bridge')">天橋層<br/>+11.5m</button>
-            <button id="zPodiumBtn" class="z-btn" type="button" onclick="setZLayer('podium')">1/F 平台<br/>+6.5m</button>
-            <button id="zGroundBtn" class="z-btn" type="button" onclick="setZLayer('ground')">G/F 地面<br/>+0.0m</button>
-          </div>
-
-          <div class="map-hud-bottom">
-            <div class="legend-card" id="mapLegend">
-              <span class="legend-item"><span class="swatch" style="background:#2C7A72;"></span>合規低干擾點位</span>
-              <span class="legend-item"><span class="swatch" style="background:#E2BE67;"></span>異常警示／待核實</span>
-              <span class="legend-item"><span class="swatch" style="background:#B83B28;"></span>HK$3,000 法定禁區（3米／有蓋／排隊）</span>
-              <span class="legend-item"><span class="swatch" style="background:#567A99;"></span>CSDI 3D 天橋步行網</span>
-            </div>
-            <div class="cam-controls">
-              <button class="cam-btn" type="button" title="向左旋轉視角" onclick="rotateCamera(-0.22)">⟲</button>
-              <button class="cam-btn" type="button" title="向右旋轉視角" onclick="rotateCamera(0.22)">⟳</button>
-              <button class="cam-btn" type="button" title="放大" onclick="zoomCamera(0.12)">+</button>
-              <button class="cam-btn" type="button" title="縮小" onclick="zoomCamera(-0.12)">−</button>
-              <button class="cam-btn" type="button" title="重置視角" onclick="resetCamera()">◎</button>
-            </div>
+          <div class="map-legend">
+            <span><span class="swatch" style="background:#128574;"></span>合規避雷點位</span>
+            <span><span class="swatch" style="background:#E5B94C;"></span>人多／排隊警示</span>
+            <span><span class="swatch" style="background:#D43524;"></span>HK$3,000 禁區（點擊睇笑位）</span>
+            <span><span class="swatch" style="background:#FF6B00;"></span>OSRM 實時步行線</span>
           </div>
         </div>
 
         <aside class="inspector">
-          <div>
-            <div class="section-eyebrow">
-              <span id="inspectorModeLabel">即時 3D 避雷評分檢視</span>
-              <span id="spotFreshnessBadge">48h 鮮活核實</span>
+          <div class="mascot-bubble" onclick="pokeCaptainOrange()" title="再撳一下換下一句港式避雷金句！">
+            <div style="font-size:22px; line-height:1;">🍊</div>
+            <div>
+              <strong style="color:var(--orange);">阿橙隊長（點擊換金句）：</strong>
+              <span id="captainQuote">「行多 30 秒去合法通風位，慳返三張金牛（HK$3,000）夠食十餐打邊爐！」</span>
             </div>
-            <div class="spot-header-card">
-              <div class="spot-title-row">
-                <div>
-                  <div class="spot-name" id="spotName">—</div>
-                  <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" id="spotSub">—</div>
-                </div>
-                <div class="score-box">
-                  <div class="score-num" id="spotScore">0.0</div>
-                  <div class="score-sub" id="spotScoreLabel">避雷評分 S</div>
-                </div>
+          </div>
+
+          <div class="food-equiv">
+            <span id="foodEquivText">🍜 已保住金牛 ≈ 50 碗譚仔三哥過橋米線</span>
+            <button class="pill-btn" style="padding:2px 8px; font-size:11px;" type="button" onclick="cycleFoodUnit()">換換算單位</button>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">
+              <span id="inspectorModeLabel">即時 3D 避雷評分</span>
+              <span id="spotFreshnessBadge">2 小時前核實</span>
+            </div>
+            <div class="spot-head">
+              <div>
+                <div class="spot-title" id="spotName">—</div>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="spotSub">—</div>
               </div>
-              <div class="tag-row" id="spotTags"></div>
+              <div id="scoreBadge" class="score-badge">
+                <div class="score-val" id="spotScore">92</div>
+                <div style="font-size:10px; color:var(--muted);" id="spotScoreLabel">避雷評分 S</div>
+              </div>
             </div>
+            <div class="tag-row" id="spotTags"></div>
           </div>
 
-          <div class="metric-grid">
-            <div class="metric-cell">
-              <div class="metric-k">Z 軸海拔層級 (elevation_z)</div>
-              <div class="metric-v" id="metricZ">—</div>
-            </div>
-            <div class="metric-cell">
-              <div class="metric-k">距法定禁煙界線 (buffer)</div>
-              <div class="metric-v" id="metricBuffer">—</div>
-            </div>
-            <div class="metric-cell">
-              <div class="metric-k">立體步行耗時 (含電梯/天橋)</div>
-              <div class="metric-v" id="metricWalk">—</div>
-            </div>
-            <div class="metric-cell">
-              <div class="metric-k">通風與隱蔽度評級</div>
-              <div class="metric-v" id="metricStealth">—</div>
-            </div>
+          <div class="metrics-2x2">
+            <div class="m-box"><div class="m-k">Z 軸層級 (elevation_z)</div><div class="m-v" id="metricZ">—</div></div>
+            <div class="m-box"><div class="m-k">距法定禁煙界線</div><div class="m-v" id="metricBuffer">—</div></div>
+            <div class="m-box"><div class="m-k">實時步行時間 / 距離</div><div class="m-v" id="metricWalk">—</div></div>
+            <div class="m-box"><div class="m-k">隱蔽與通風評級</div><div class="m-v" id="metricStealth">—</div></div>
           </div>
 
-          <div class="formula-box">
-            <div class="formula-math" id="formulaDisplay">S = w₁(1/T_walk) + w₂·A_weather + w₃·H_stealth − w₄·P_risk</div>
-            <div id="formulaBreakdown" style="font-size:11.5px; color:var(--text-muted);">—</div>
+          <div class="card">
+            <div class="eyebrow">
+              <span>實時步行導航（免高樓 GPS 漂移）</span>
+              <span id="routeSourceTag" style="color:var(--patina);">OSRM 步行網</span>
+            </div>
+            <button class="action-btn primary" style="margin-bottom:8px;" type="button" onclick="drawWalkingRouteToSelected()">
+              <span>🧭 繪製由地圖中心到此點位步行路線</span><span>即刻行</span>
+            </button>
+            <ol id="routeSteps" style="padding-left:18px; font-size:12.5px; display:flex; flex-direction:column; gap:5px;"></ol>
           </div>
 
-          <div class="route-card">
-            <div class="section-eyebrow" style="margin-bottom:2px;">
-              <span>離散地標 3 步視覺導航（免 GPS 漂移）</span>
-              <span id="routeOriginTag" style="color:var(--patina-deep);">—</span>
+          <div class="quiz-box">
+            <div class="eyebrow">
+              <span>🎯 2026 新例街頭伏位快測（答啱贏金牛）</span>
+              <button class="pill-btn" style="padding:1px 7px; font-size:10.5px;" type="button" onclick="nextTrapQuiz()">換一題</button>
             </div>
-            <ol class="route-steps" id="routeSteps"></ol>
+            <div id="quizQuestion" style="font-size:12.5px; font-weight:700; color:var(--ink);">—</div>
+            <div class="quiz-btns">
+              <button class="action-btn" style="justify-content:center;" type="button" onclick="answerTrapQuiz(true)">✅ 穩陣唔會中伏</button>
+              <button class="action-btn danger" style="justify-content:center;" type="button" onclick="answerTrapQuiz(false)">🚨 即飛 HK$3,000！</button>
+            </div>
+            <div id="quizFeedback" style="font-size:11.5px; color:var(--muted); margin-top:6px;"></div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div class="eyebrow"><span>2 秒打卡保金牛（合規環境狀態回報）</span></div>
+            <button class="action-btn primary" type="button" onclick="submitUgc('verified')">
+              <span>✓ 打卡正常（有桶／通風正）</span><span>+HK$3,000 保衛分</span>
+            </button>
+            <button class="action-btn" type="button" onclick="submitUgc('crowded')">
+              <span>⚠ 附近有人排隊／人流過密（觸發分流）</span><span>2h 衰減</span>
+            </button>
+            <button class="action-btn danger" type="button" onclick="submitUgc('closed')">
+              <span>✕ 煙灰缸已撤走／裝修封閉</span><span>即刻下架</span>
+            </button>
           </div>
 
           <div>
-            <div class="section-eyebrow"><span>2 秒合規現場回報（自動 2–4h 半衰期）</span></div>
-            <div class="ugc-actions">
-              <button class="btn-action primary" type="button" onclick="submitUgc('verified')">
-                <span>✓ 確認點位正常（有煙灰缸／通風良好）</span><span>+10 積分</span>
-              </button>
-              <button class="btn-action" type="button" onclick="submitUgc('crowded')">
-                <span>⚠ 現場人流過密或有排隊（觸發分流降權）</span><span>2h 衰減</span>
-              </button>
-              <button class="btn-action danger" type="button" onclick="submitUgc('closed')">
-                <span>✕ 煙灰缸已撤走／商廈裝修封閉</span><span>臨時關閉</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <div class="section-eyebrow">
-              <span id="rankedListTitle">區內即時排序點位（點擊切換 3D 聚焦）</span>
+            <div class="eyebrow">
+              <span>全港精選實景點位（點擊 3D 飛鏡聚焦）</span>
               <span id="rankedCount">—</span>
             </div>
-            <div class="mini-list" id="spotMiniList"></div>
+            <div class="spot-list" id="spotMiniList"></div>
           </div>
         </aside>
       </section>
 
       <section id="viewUgc" class="view-panel">
         <div class="dash-scroll">
-          <div class="dash-container">
-            <div class="dash-head">
+          <div class="dash-wrap">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--rule-strong); padding-bottom:10px;">
               <div>
-                <h1 class="dash-title">48 小時 UGC 鮮活度與四階段狀態機監控</h1>
-                <p class="dash-desc">針對香港商廈裝修、煙灰缸撤走及動態排隊人流，採用「已核實 → 異常警示 → 臨時封閉 → 歸檔」自動衰減機制，絕不提供「避開執法巡邏」違規報料。</p>
+                <h1 style="font-size:23px; color:var(--ink);">18 區清風守衛戰 × 48 小時 UGC 點位狀態機</h1>
+                <p style="font-size:13px; color:var(--muted); margin-top:3px;">街坊一鍵核實點位有否撤桶、裝修或排隊人流，絕不設「報料避執法」違規功能，兼賺金牛保衛稱號。</p>
               </div>
-              <div class="tag patina" style="padding:5px 10px; font-size:12px;">種子庫＋物管聯動驗證機制</div>
+              <div class="tag patina" style="padding:5px 10px;">48h 鮮活門檻 85%</div>
             </div>
-
             <div class="kpi-grid">
-              <div class="kpi-card">
-                <div class="metric-k">48 小時數據鮮活度</div>
-                <div class="kpi-val patina" id="ugcFreshPct">88.9%</div>
-                <div class="kpi-note">目標門檻 85%（自動過期降權）</div>
-              </div>
-              <div class="kpi-card">
-                <div class="metric-k">已核實合規點位</div>
-                <div class="kpi-val" id="ugcVerifiedCount">0</div>
-                <div class="kpi-note">全具備 elevation_z 與 3 米緩衝檢查</div>
-              </div>
-              <div class="kpi-card">
-                <div class="metric-k">異常警示／人流分流中</div>
-                <div class="kpi-val" style="color:var(--kinpaku-deep);" id="ugcWarnCount">0</div>
-                <div class="kpi-note">2–4 小時自動半衰期復核</div>
-              </div>
-              <div class="kpi-card">
-                <div class="metric-k">已封閉／撤桶標記</div>
-                <div class="kpi-val vermilion" id="ugcClosedCount">0</div>
-                <div class="kpi-note">即時從推薦清單剔除免誤墮罰款</div>
-              </div>
+              <div class="kpi-box"><div class="m-k">48 小時鮮活度</div><div class="kpi-num" style="color:var(--patina);" id="ugcFreshPct">100%</div><div class="m-k">自動過期降權機制</div></div>
+              <div class="kpi-box"><div class="m-k">已核實合規點位</div><div class="kpi-num" id="ugcVerifiedCount">0</div><div class="m-k">覆蓋全港 8 大工商核心區</div></div>
+              <div class="kpi-box"><div class="m-k">人流過密／待復核</div><div class="kpi-num" style="color:var(--orange);" id="ugcWarnCount">0</div><div class="m-k">2–4 小時自動半衰期</div></div>
+              <div class="kpi-box"><div class="m-k">你累計保住金牛</div><div class="kpi-num" style="color:var(--patina);" id="ugcMyGold">HK$3,000</div><div class="m-k" id="ugcMyRank">稱號：避雷學徒</div></div>
             </div>
-
-            <div class="data-table-wrap">
+            <div class="table-box">
               <table>
-                <thead>
-                  <tr>
-                    <th>商業區與點位名稱</th>
-                    <th>Z 軸層級</th>
-                    <th>距法定禁區</th>
-                    <th>狀態機階段</th>
-                    <th>48h 鮮活度</th>
-                    <th>最後更新</th>
-                    <th>快速操作</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>地區與點位名稱</th><th>Z 軸層級</th><th>距法定禁區</th><th>狀態</th><th>最後核實</th><th>操作</th></tr></thead>
                 <tbody id="ugcTableBody"></tbody>
               </table>
             </div>
@@ -596,70 +353,38 @@
 
       <section id="viewEsg" class="view-panel">
         <div class="dash-scroll">
-          <div class="dash-container">
-            <div class="dash-head">
+          <div class="dash-wrap">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--rule-strong); padding-bottom:10px;">
               <div>
-                <h1 class="dash-title">B2B 商廈物業管理 ESG 與 2026 控煙合規儀表板</h1>
-                <p class="dash-desc">基於 100 位 AI 專家辯論團建議轉型之核心盈利引擎：以完全去識別化匿名熱力數據，協助甲級商廈減少大堂正門二手煙投訴、自動審計 3 米法定禁煙區邊界，並產出季度 ESG 公共衛生報告。</p>
+                <h1 style="font-size:23px; color:var(--ink);">B2B 甲級商廈物管 ESG 與 2026 控煙合規儀表板</h1>
+                <p style="font-size:13px; color:var(--muted); margin-top:3px;">前台靠「阿橙隊長＋金牛保衛戰」低成本病毒裂變；後台將完全去識別化人流轉化為商廈物管願意月付 HK$4,800 採購的 ESG 減滋擾報告。</p>
               </div>
-              <button class="btn-action primary" style="width:auto; gap:8px;" type="button" onclick="exportEsgReport()">
-                <span>匯出季度 ESG 合規摘要（模擬）</span>
+              <button class="action-btn primary" style="width:auto; gap:8px;" type="button" onclick="showToast('已匯出《2026 Q4 香港甲級商廈 ESG 無煙分流合規摘要》！')">
+                <span>📄 匯出季度 ESG 報告（模擬）</span>
               </button>
             </div>
-
             <div class="kpi-grid">
-              <div class="kpi-card">
-                <div class="metric-k">商廈正門二手煙投訴變化</div>
-                <div class="kpi-val patina">−58.4%</div>
-                <div class="kpi-note">太古坊 60 日分流試點模擬成效</div>
-              </div>
-              <div class="kpi-card">
-                <div class="metric-k">非吸煙路人暴露人次降幅</div>
-                <div class="kpi-val patina">−64.2%</div>
-                <div class="kpi-note">成功將人群導向後巷與通風轉角</div>
-              </div>
-              <div class="kpi-card">
-                <div class="metric-k">3 米出入口禁區合規審計</div>
-                <div class="kpi-val">98.4%</div>
-                <div class="kpi-note">對應 2026 年 1 月 1 日新法例要求</div>
-              </div>
-              <div class="kpi-card">
-                <div class="metric-k">建議 B2B SaaS 訂閱定價</div>
-                <div class="kpi-val">HK$4,800</div>
-                <div class="kpi-note">每幢甲級商廈／月（含季度 ESG 報告）</div>
-              </div>
+              <div class="kpi-box"><div class="m-k">商廈正門二手煙投訴</div><div class="kpi-num" style="color:var(--patina);">−58.4%</div><div class="m-k">太古坊／中環試點模擬成效</div></div>
+              <div class="kpi-box"><div class="m-k">非吸煙路人暴露降幅</div><div class="kpi-num" style="color:var(--patina);">−64.2%</div><div class="m-k">導向後巷與通風轉角</div></div>
+              <div class="kpi-box"><div class="m-k">3 米出入口禁區合規</div><div class="kpi-num">98.4%</div><div class="m-k">2026 新例自動邊界審計</div></div>
+              <div class="kpi-box"><div class="m-k">B2B SaaS 建議月費</div><div class="kpi-num">HK$4,800</div><div class="m-k">每幢甲級商廈／月</div></div>
             </div>
-
             <div class="two-col">
-              <div class="panel-card">
-                <h3>各核心商廈正門二手煙分流效率（匿名聚合）</h3>
-                <div class="bar-row">
-                  <div class="bar-label"><span>港島東中心（One Island East）</span><strong>86% 已分流至糖廠街後巷</strong></div>
-                  <div class="progress-track"><div class="progress-fill" style="width:86%;"></div></div>
-                </div>
-                <div class="bar-row">
-                  <div class="bar-label"><span>太古坊二座及冷氣天橋口</span><strong>91% 已分流至華蘭路通風角</strong></div>
-                  <div class="progress-track"><div class="progress-fill" style="width:91%;"></div></div>
-                </div>
-                <div class="bar-row">
-                  <div class="bar-label"><span>德宏大廈（Devon House）平台</span><strong>78% 已分流至地面指定位</strong></div>
-                  <div class="progress-track"><div class="progress-fill" style="width:78%;"></div></div>
-                </div>
-                <div class="bar-row">
-                  <div class="bar-label"><span>灣仔胡忠大廈（皇后大道東巴士站旁）</span><strong>69% 需加強 3 米排隊禁區標示</strong></div>
-                  <div class="progress-track"><div class="progress-fill warn" style="width:69%;"></div></div>
-                </div>
-                <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">
-                  私隱保證：所有熱力圖輸出均採 25 米網格匿名聚合及 k-匿名閾值（k ≥ 10），系統絕不儲存或追蹤任何個人 GPS 軌跡。
-                </p>
+              <div class="kpi-box">
+                <h3 style="margin-bottom:10px;">各大商廈正門分流效率（k ≥ 10 匿名網格）</h3>
+                <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>太古坊二座及港島東中心</span><strong>91%</strong></div><div class="bar-bg"><div class="bar-fg" style="width:91%;"></div></div></div>
+                <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>中環 IFC 及交易廣場天橋網</span><strong>84%</strong></div><div class="bar-bg"><div class="bar-fg" style="width:84%;"></div></div></div>
+                <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>觀塘巧明街／創紀之城</span><strong>79%</strong></div><div class="bar-bg"><div class="bar-fg" style="width:79%;"></div></div></div>
+                <div><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>灣仔胡忠大廈（皇后大道東巴士站旁）</span><strong>71%</strong></div><div class="bar-bg"><div class="bar-fg" style="width:71%; background:var(--orange);"></div></div></div>
               </div>
-
-              <div class="panel-card">
-                <h3>2026 年香港控煙合規與藍海商業摘要</h3>
-                <ul style="padding-left:18px; display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text);">
-                  <li><strong>法例實況同步</strong>：已將原簡報過時的 HK$1,500 全面更正為 2026 年 1 月 1 日生效之 <strong>HK$3,000</strong> 定額罰款，並納入 3 米指定處所出入口禁區與排隊禁煙警示。</li>
-                  <li><strong>雙向公共衛生定位</strong>：同時提供「非吸煙者避讓路線」，服務孕婦、長者及一般上班族，消除「助長吸煙」公關疑慮，符合數碼港、科學園及大學創科基金評審標準。</li>
-                  <li><strong>免商店審核冷啟動</strong>：優先以 PWA 網頁版上線，繞過 App Store 煙草政策審核地雷，再將 CSDI 3D 垂直步行與緩衝區演算法抽離為 B2B 空間 API 授權變現。</li>
+              <div class="kpi-box">
+                <h3 style="margin-bottom:10px;">已串接真實公開互聯網 API 清單</h3>
+                <ul style="padding-left:18px; display:flex; flex-direction:column; gap:7px; font-size:12.5px;">
+                  <li><strong>香港地政總署 Topographic Map API</strong>：WGS84 街道底圖與繁體中文標籤圖層（免 Key 實時載入）。</li>
+                  <li><strong>OpenFreeMap 3D Vector Tiles</strong>：MapLibre GL JS 真實建築立體擠出（<code>fill-extrusion</code>）。</li>
+                  <li><strong>OSM Nominatim 香港實時搜尋 API</strong>：全港商廈／街道／港鐵站即時搜尋與 3D 飛鏡。</li>
+                  <li><strong>香港天文台實時天氣 API (rhrread)</strong>：自動解析全港氣溫與降雨量，落雨自動啟動有瓦遮頭優先權重。</li>
+                  <li><strong>OSRM 實時步行路徑 API</strong>：點擊即於真實香港街道繪製步行導航路線。</li>
                 </ul>
               </div>
             </div>
@@ -670,627 +395,299 @@
 
     <footer class="footer-bar">
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-        <a class="hotline-link" href="tel:1833183">衞生署綜合戒煙熱線：1833 183</a>
-        <span>零煙草宣傳・18+ 公共空間合規工具・地圖採用香港地政總署 CSDI 3D 概念架構</span>
+        <a class="hotline-pill" href="tel:1833183">想長慳荷包兼賺個靚肺？直通 1833 183 戒煙熱線</a>
+        <span>地圖來自香港地政總署（Map from Lands Department）× OpenFreeMap 3D × 香港天文台實時數據</span>
       </div>
-      <div>
-        免責聲明：點位資訊僅供分流參考，2026 年起法定禁區及排隊吸煙定額罰款 HK$3,000，現場須以法定禁煙標誌為準。
-      </div>
+      <div>免責聲明：零煙草宣傳・點位僅供分流參考，2026 年起法定禁區及排隊吸煙定額罰款 HK$3,000，現場須以法定標誌為準。</div>
     </footer>
   </div>
-
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const DISTRICTS = {
-      taikoo: {
-        name: '港島東・太古坊',
-        anchors: [
-          { id: 'mtr_a', label: '出發點：港鐵鰂魚涌站 A 出口 (G/F)', x: -1.8, y: 2.3, z: 0 },
-          { id: 'oie', label: '出發點：港島東中心大堂 (1/F 平台)', x: -1.4, y: -1.2, z: 1 },
-          { id: 'tp2', label: '出發點：太古坊二座天橋口 (+11.5m)', x: 1.5, y: -1.4, z: 2 }
-        ],
-        buildings: [
-          { name: '港島東中心 OIE', x: -2.2, y: -2.0, w: 1.5, d: 1.4, h: 3.4, color: '#E3E5E7' },
-          { name: '太古坊二座 TP2', x: 0.9, y: -2.1, w: 1.6, d: 1.5, h: 3.1, color: '#E8E9EB' },
-          { name: '德宏大廈 Devon', x: -2.1, y: 0.6, w: 1.4, d: 1.3, h: 2.2, color: '#E5E6E4' },
-          { name: '林肯大廈 Lincoln', x: 1.1, y: 0.7, w: 1.4, d: 1.3, h: 2.0, color: '#E7E8E6' }
-        ],
-        bridges: [
-          { from: [-0.7, -1.3], to: [0.9, -1.3], z: 1.45, label: '冷氣行人天橋 (+11.5m)' },
-          { from: [-1.4, -0.6], to: [-1.4, 0.6], z: 1.45, label: '天橋北段' },
-          { from: [1.7, -0.6], to: [1.7, 0.7], z: 1.45, label: '天橋東段' }
-        ],
-        podiums: [
-          { x: -2.4, y: -0.2, w: 2.0, d: 0.7, z: 0.75, label: '1/F 平台花園' }
-        ],
-        noSmokingZones: [
-          { name: '太古坊正門廣場（有蓋禁區）', x: 0.1, y: -0.6, r: 0.85, reason: '有蓋公共地方＋高人流' },
-          { name: '港鐵 A 出口 3 米＋排隊區', x: -1.8, y: 2.2, r: 0.75, reason: '排隊禁煙＋出入口緩衝' }
-        ],
-        spots: [
-          {
-            id: 'tk_1', name: '糖廠街西段通風後巷', sub: '港島東中心側・非有蓋露天轉角',
-            layer: 'ground', elevationZ: '+0.0m (G/F 地面)', x: -0.2, y: -2.3, z: 0,
-            walkSec: 115, sheltered: false, weatherScore: 0.35, stealth: 4.8, ventilation: 4.6,
-            bufferM: 18.5, riskBase: 0.08, status: 'verified', freshHours: 3,
-            steps: [
-              '由出發點乘扶手電梯落至 G/F 地面層，避開正門有蓋範圍。',
-              '沿港島東中心外牆北行 45 米轉入糖廠街西段後巷。',
-              '於食環署垃圾桶旁露天通風位停步（距最近禁煙界線 18.5 米）。'
-            ]
-          },
-          {
-            id: 'tk_2', name: '華蘭路天橋旁有簷通風角', sub: '半開揚通風（符合非封閉 50% 規定）',
-            layer: 'ground', elevationZ: '+0.0m (G/F 地面)', x: 2.6, y: -0.1, z: 0,
-            walkSec: 140, sheltered: true, weatherScore: 0.92, stealth: 4.3, ventilation: 4.4,
-            bufferM: 14.2, riskBase: 0.14, status: 'verified', freshHours: 5,
-            steps: [
-              '經太古坊二座東側行人天橋落地面扶手電梯。',
-              '避開巴士站排隊區，沿華蘭路右轉步行 60 米。',
-              '抵達三面開揚有瓦遮頭轉角（落雨首選，距禁區 14.2 米）。'
-            ]
-          },
-          {
-            id: 'tk_3', name: '德宏大廈 1/F 外側露天平台角', sub: '需由天橋轉出室外無蓋平台邊緣',
-            layer: 'podium', elevationZ: '+6.5m (1/F 平台)', x: -2.4, y: 0.1, z: 0.78,
-            walkSec: 95, sheltered: false, weatherScore: 0.25, stealth: 3.9, ventilation: 4.9,
-            bufferM: 9.8, riskBase: 0.24, status: 'verified', freshHours: 11,
-            steps: [
-              '從 1/F 室內平台推門進入室外無蓋走廊。',
-              '向西步行 30 米至平台外緣通風位（切勿於玻璃門 3 米內點煙）。',
-              '現場須確認無大廈清潔或臨時禁煙告示。'
-            ]
-          },
-          {
-            id: 'tk_4', name: '濱海街南端後巷位', sub: '遠離商廈主人流・極度隱蔽',
-            layer: 'ground', elevationZ: '+0.0m (G/F 地面)', x: 0.4, y: 2.2, z: 0,
-            walkSec: 185, sheltered: true, weatherScore: 0.78, stealth: 4.9, ventilation: 4.1,
-            bufferM: 22.0, riskBase: 0.06, status: 'warn', freshHours: 26,
-            steps: [
-              '由林肯大廈地面出口向南橫過斑馬線。',
-              '步行 80 米進入濱海街南端靜巷，避開商舖排隊位。',
-              '目前顯示「異常警示（26h 未復核）」，抵達後請順手一鍵核實。'
-            ]
-          }
-        ]
-      },
-      wanchai: {
-        name: '灣仔・胡忠大廈一帶',
-        anchors: [
-          { id: 'wc_mtr', label: '出發點：港鐵灣仔站 A3 出口 (G/F)', x: -2.1, y: 2.1, z: 0 },
-          { id: 'wc_wch', label: '出發點：胡忠大廈 2/F 平台入口 (+6.5m)', x: 0.6, y: -1.4, z: 1 },
-          { id: 'wc_qre', label: '出發點：皇后大道東天橋 (+11.5m)', x: -0.2, y: 0.2, z: 2 }
-        ],
-        buildings: [
-          { name: '胡忠大廈 Wu Chung', x: 0.2, y: -2.2, w: 1.9, d: 1.5, h: 3.3, color: '#E5E5E2' },
-          { name: '合和中心 Hopewell', x: -2.3, y: -2.0, w: 1.5, d: 1.5, h: 3.5, color: '#E2E4E7' },
-          { name: '太原街市集段', x: -2.0, y: 0.7, w: 1.5, d: 1.2, h: 1.5, color: '#EAE8E2' },
-          { name: '春園街商住群', x: 1.2, y: 0.8, w: 1.3, d: 1.2, h: 1.9, color: '#E6E7E5' }
-        ],
-        bridges: [
-          { from: [-0.8, -0.4], to: [1.1, -0.4], z: 1.35, label: '皇后大道東行人天橋 (+11.5m)' }
-        ],
-        podiums: [
-          { x: 0.1, y: -0.8, w: 2.0, d: 0.7, z: 0.72, label: '胡忠斜坡平台層' }
-        ],
-        noSmokingZones: [
-          { name: '皇后大道東巴士站（排隊禁區）', x: -0.3, y: 0.5, r: 0.9, reason: '2026 排隊禁煙＋有蓋候車亭' },
-          { name: '胡忠診所及學校出入口 3 米區', x: 1.5, y: -1.0, r: 0.82, reason: '指定處所出入口 3 米法定禁區' }
-        ],
-        spots: [
-          {
-            id: 'wc_1', name: '春園街南端斜坡露天轉角', sub: '遠離巴士站候車隊伍・通風開揚',
-            layer: 'ground', elevationZ: '+2.4m (G/F 斜坡地面)', x: 2.3, y: 0.5, z: 0,
-            walkSec: 130, sheltered: false, weatherScore: 0.30, stealth: 4.5, ventilation: 4.7,
-            bufferM: 16.0, riskBase: 0.10, status: 'verified', freshHours: 2,
-            steps: [
-              '避開皇后大道東巴士站排隊範圍，經斑馬線往春園街方向行。',
-              '上斜步行 50 米至南端露天轉角位。',
-              '遠離診所出入口 3 米緩衝，適合快速分流。'
-            ]
-          },
-          {
-            id: 'wc_2', name: '合和中心側有簷通風通道口', sub: '三面開揚有遮擋・落雨推薦',
-            layer: 'podium', elevationZ: '+6.5m (1/F 平台層)', x: -2.4, y: -0.3, z: 0.72,
-            walkSec: 155, sheltered: true, weatherScore: 0.88, stealth: 4.1, ventilation: 4.3,
-            bufferM: 12.5, riskBase: 0.16, status: 'verified', freshHours: 7,
-            steps: [
-              '乘扶手電梯上至 1/F 室外平台外圍通道。',
-              '沿合和中心西側步行 40 米至非封閉有簷口。',
-              '確認現場無人排隊後使用，煙蒂請投入指定熄煙缸。'
-            ]
-          },
-          {
-            id: 'wc_3', name: '聯發街靜巷通風點', sub: '極度隱蔽・遠離街市人潮',
-            layer: 'ground', elevationZ: '+0.0m (G/F 地面)', x: -0.5, y: 2.2, z: 0,
-            walkSec: 170, sheltered: true, weatherScore: 0.74, stealth: 4.8, ventilation: 4.2,
-            bufferM: 21.0, riskBase: 0.07, status: 'verified', freshHours: 9,
-            steps: [
-              '由灣仔站 A3 出口避開太原街市集主幹道。',
-              '轉入聯發街靜巷步行 65 米至開揚路旁位。',
-              '人流稀疏，對非吸煙路人干擾度最低。'
-            ]
-          }
-        ]
-      }
-    };
+    function safeGetStorage(key, fallback) { try { if (typeof localStorage !== 'undefined') { const val = localStorage.getItem(key); return val !== null ? val : fallback; } } catch (e) {} return fallback; }
+    function safeSetStorage(key, val) { try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, String(val)); } catch (e) {} }
+    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+    const DISTRICTS = [
+      { id: 'taikoo', name: '太古坊', lng: 114.2121, lat: 22.2870, zoom: 16.8 },
+      { id: 'central', name: '中環 IFC', lng: 114.1583, lat: 22.2849, zoom: 16.6 },
+      { id: 'wanchai', name: '灣仔胡忠', lng: 114.1726, lat: 22.2747, zoom: 16.8 },
+      { id: 'cwb', name: '銅鑼灣', lng: 114.1838, lat: 22.2799, zoom: 16.7 },
+      { id: 'tst', name: '尖沙咀', lng: 114.1722, lat: 22.2976, zoom: 16.6 },
+      { id: 'kwuntong', name: '觀塘商貿區', lng: 114.2248, lat: 22.3118, zoom: 16.6 },
+      { id: 'mongkok', name: '旺角', lng: 114.1694, lat: 22.3193, zoom: 16.7 },
+      { id: 'kwaichung', name: '葵涌工廈', lng: 114.1296, lat: 22.3610, zoom: 16.4 }
+    ];
+
+    const SPOTS = [
+      { id: 'tk_1', district: 'taikoo', districtName: '港島東・太古坊', name: '糖廠街西段通風後巷', sub: '港島東中心側・非有蓋露天轉角', lng: 114.2114, lat: 22.2875, elevationZ: '+0.0m (G/F 地面)', walkSec: 110, sheltered: false, weatherScore: 0.35, stealth: 4.8, ventilation: 4.6, bufferM: 18.5, riskBase: 0.08, status: 'verified', freshHours: 2, steps: ['由港島東中心扶手電梯落 G/F，切勿喺正門有蓋廣場點煙。', '沿外牆北行 45 米入糖廠街西段後巷。', '於露天通風位停步（距最近禁煙界線 18.5 米）。'] },
+      { id: 'tk_2', district: 'taikoo', districtName: '港島東・太古坊', name: '華蘭路天橋旁有簷通風角', sub: '三面開揚有瓦遮頭・落雨首選', lng: 114.2134, lat: 22.2864, elevationZ: '+0.0m (G/F 地面)', walkSec: 135, sheltered: true, weatherScore: 0.94, stealth: 4.3, ventilation: 4.4, bufferM: 14.2, riskBase: 0.12, status: 'verified', freshHours: 4, steps: ['由太古坊二座冷氣天橋落地面出口。', '避開巴士站排隊隊伍，右轉入華蘭路步行 55 米。', '抵達有瓦遮頭通風角，落狗屎都唔驚淋成落湯雞！'] },
+      { id: 'cen_1', district: 'central', districtName: '中環核心區', name: '民耀街海旁側露天通風位', sub: '遠離 IFC 天橋入口與巴士站排隊區', lng: 114.1597, lat: 22.2856, elevationZ: '+0.0m (G/F 海旁層)', walkSec: 145, sheltered: false, weatherScore: 0.30, stealth: 4.4, ventilation: 4.9, bufferM: 21.0, riskBase: 0.07, status: 'verified', freshHours: 3, steps: ['由 IFC 一樓天橋落地面，避開商場外有蓋平台。', '向海旁方向步行 70 米至民耀街露天角。', '海風極強吹散煙味，幾乎零路人干擾。'] },
+      { id: 'cen_2', district: 'central', districtName: '中環核心區', name: '士丹利街斜巷有簷位', sub: '避開皇后大道中人潮・極度隱蔽', lng: 114.1558, lat: 22.2827, elevationZ: '+4.2m (G/F 斜坡)', walkSec: 160, sheltered: true, weatherScore: 0.85, stealth: 4.9, ventilation: 4.1, bufferM: 15.5, riskBase: 0.11, status: 'verified', freshHours: 6, steps: ['由中環站 D2 出口避開戲院里人潮。', '上行至士丹利街側巷三面開揚遮簷位。', '適合見客前快速分流，遠離主街非吸煙路人。'] },
+      { id: 'wc_1', district: 'wanchai', districtName: '灣仔・胡忠大廈', name: '春園街南端斜坡露天轉角', sub: '遠離皇后大道東巴士站排隊區', lng: 114.1718, lat: 22.2742, elevationZ: '+2.4m (G/F 斜坡)', walkSec: 120, sheltered: false, weatherScore: 0.32, stealth: 4.5, ventilation: 4.7, bufferM: 16.0, riskBase: 0.10, status: 'verified', freshHours: 1, steps: ['切勿喺皇后大道東巴士站排隊範圍停留。', '過馬路往春園街南端上斜 50 米。', '遠離診所出入口 3 米法定禁煙緩衝區。'] },
+      { id: 'cwb_1', district: 'cwb', districtName: '銅鑼灣', name: '登龍街西段靜巷通風點', sub: '避開時代廣場有蓋空地高危區', lng: 114.1819, lat: 22.2791, elevationZ: '+0.0m (G/F 地面)', walkSec: 130, sheltered: true, weatherScore: 0.82, stealth: 4.6, ventilation: 4.2, bufferM: 17.5, riskBase: 0.09, status: 'verified', freshHours: 5, steps: ['離開時代廣場地下有蓋範圍（屬高危票控熱點）。', '沿羅素街西行轉入登龍街靜巷。', '現場有瓦遮頭兼遠離排隊人龍。'] },
+      { id: 'tst_1', district: 'tst', districtName: '尖沙咀', name: '亞士厘道南端開揚角', sub: '避開海港城正門與巴士總站禁區', lng: 114.1704, lat: 22.2966, elevationZ: '+0.0m (G/F 地面)', walkSec: 140, sheltered: true, weatherScore: 0.80, stealth: 4.4, ventilation: 4.5, bufferM: 19.0, riskBase: 0.10, status: 'verified', freshHours: 8, steps: ['由廣東道轉入北京道再入亞士厘道南端。', '避開尖沙咀碼頭巴士總站法定禁煙區。', '通風開揚，對遊客路人干擾極低。'] },
+      { id: 'kt_1', district: 'kwuntong', districtName: '觀塘商貿區', name: '巧明街駿業里側有簷通風角', sub: '觀塘返工族熱門合規分流點', lng: 114.2236, lat: 22.3112, elevationZ: '+0.0m (G/F 地面)', walkSec: 105, sheltered: true, weatherScore: 0.90, stealth: 4.7, ventilation: 4.4, bufferM: 20.5, riskBase: 0.07, status: 'verified', freshHours: 2, steps: ['避開 apm 地面小巴站排隊禁煙區。', '沿巧明街步行 60 米轉入駿業里側角。', '三面通風兼有遮擋，落雨照常穩陣。'] },
+      { id: 'mk_1', district: 'mongkok', districtName: '旺角', name: '山東街西段後巷通風位', sub: '遠離朗豪坊正門及西洋菜南街人潮', lng: 114.1678, lat: 22.3182, elevationZ: '+0.0m (G/F 地面)', walkSec: 150, sheltered: false, weatherScore: 0.40, stealth: 4.2, ventilation: 4.3, bufferM: 14.0, riskBase: 0.16, status: 'warn', freshHours: 19, steps: ['避開朗豪坊出入口及小巴排隊區。', '向西步行至山東街較少人流路段。', '目前顯示人流警示，建議現場先確認無排隊人群。'] },
+      { id: 'kc_1', district: 'kwaichung', districtName: '葵涌工廈區', name: '葵昌路工廈側露天風位', sub: '遠離九龍貿易中心正門與天橋口', lng: 114.1304, lat: 22.3616, elevationZ: '+0.0m (G/F 地面)', walkSec: 95, sheltered: true, weatherScore: 0.86, stealth: 4.9, ventilation: 4.6, bufferM: 24.0, riskBase: 0.05, status: 'verified', freshHours: 7, steps: ['由葵興站天橋落地面，避開有蓋巴士站。', '步行 40 米至葵昌路工廈側開揚通道。', '極度隱蔽且空間寬敞，零路人衝突。'] }
+    ];
+
+    const NSA_ZONES = [
+      { name: '太古坊正門有蓋廣場', lng: 114.2122, lat: 22.2869, reason: '有蓋公共地方（中伏即飛三張金牛 HK$3,000！）' },
+      { name: 'IFC 正門及天橋入口', lng: 114.1583, lat: 22.2850, reason: '法定室內／3米緩衝（企呢度貴過食 Omakase！）' },
+      { name: '皇后大道東巴士站排隊區', lng: 114.1727, lat: 22.2747, reason: '2026 排隊禁煙（兩人排隊已經計違例！）' },
+      { name: '時代廣場有蓋空地', lng: 114.1823, lat: 22.2782, reason: '經典中伏黑點（荷包殺手 HK$3,000！）' },
+      { name: '觀塘 apm 地面小巴排隊區', lng: 114.2251, lat: 22.3122, reason: '2026 排隊禁煙（等小巴唔好手多多！）' },
+      { name: '尖沙咀海港城正門排隊區', lng: 114.1688, lat: 22.2952, reason: '高人流排隊禁區（行遠廿步保平安！）' }
+    ];
+
+    const CAPTAIN_QUOTES = [
+      '「師兄咪行前！再踏一步三張金牛（HK$3,000）即飛走！」',
+      '「行多 30 秒去合法通風位，慳返三千蚊夠食十餐打邊爐！」',
+      '「落狗屎都唔驚，開咗落雨模式即刻幫你搵有瓦遮頭合法位！」',
+      '「非吸煙朋友撳『淨風結界』，行路自帶鮮風唔使食二手煙！」',
+      '「今日運程【大吉】：遠離巴士站排隊龍，荷包穩如泰山！」',
+      '「想長慳荷包兼賺個靚肺？底部一撳直通 1833 183 戒煙熱線！」'
+    ];
+
+    const FOOD_UNITS = [
+      { icon: '🍜', price: 60, unit: '碗譚仔三哥過橋米線' },
+      { icon: '🍲', price: 300, unit: '餐放題打邊爐' },
+      { icon: '🧋', price: 22, unit: '杯茶餐廳凍檸茶' },
+      { icon: '✈️', price: 1500, unit: '程廉航飛大阪機票' }
+    ];
+
+    const TRAP_QUIZZES = [
+      { q: '落大雨衝入巴士站有蓋亭，旁邊有 3 個人排隊等車，可以吸煙嗎？', safe: false, explain: '大伏！2026 年新例禁止「排隊時吸煙」，加上候車亭有蓋，即飛 HK$3,000！' },
+      { q: '企喺診所大門外 2 米嘅露天行人路（無人排隊），穩唔穩陣？', safe: false, explain: '中伏！2026 年 1 月起學校、醫院、診所及院舍出入口 3 米內均屬法定禁煙區！' },
+      { q: '行多 40 秒去糖廠街無蓋通風後巷、距大廈出入口 18 米且無人排隊？', safe: true, explain: '醒目！合規、通風又唔滋擾非吸煙路人，成功保住三張金牛！' },
+      { q: '2026 年 4 月 30 日後，喺公眾地方袋住電子煙彈或加熱煙彈但唔食，有冇事？', safe: false, explain: '大伏！2026 年 4 月 30 日起公眾地方管有另類吸煙產品物質已屬違法！' }
+    ];
 
     const state = {
-      appMode: 'smoker', activeTab: 'map', districtId: 'taikoo', startAnchorId: 'mtr_a',
-      zLayer: 'all', filters: { rain: false, stealth: false, buffer: true },
-      selectedSpotId: 'tk_1', camera: { angle: 0.68, pitch: 0.56, zoom: 1.0 },
-      dragging: false, lastMouseX: 0, animTick: 0, hitTargets: []
+      appMode: 'smoker', activeTab: 'map', districtId: 'taikoo', selectedSpotId: 'tk_1',
+      nightMode: false, show3D: true, filters: { rain: false, stealth: false, buffer: true },
+      savedGold: Number(safeGetStorage('yanchaan_saved_gold', 3000)) || 3000,
+      quoteIdx: 0, foodIdx: 0, quizIdx: 0,
+      map: null, mapLoaded: false, markers: [], nsaMarkers: [], searchMarker: null, lastSearchResults: []
     };
 
-    function computeSpotScore(spot) {
-      if (spot.status === 'closed') return { total: 0, wWalk: 0, wWeather: 0, wStealth: 0, wRisk: 100 };
-      const w1 = state.filters.stealth ? 20 : 28;
-      const w2 = state.filters.rain ? 42 : 16;
-      const w3 = state.filters.stealth ? 38 : 26;
-      const w4 = state.filters.buffer ? 32 : 18;
-      const walkNorm = Math.min(1, 90 / Math.max(60, spot.walkSec));
-      const weatherTerm = spot.weatherScore;
-      const stealthTerm = (spot.stealth * 0.6 + spot.ventilation * 0.4) / 5;
-      let riskTerm = spot.riskBase;
-      if (spot.status === 'warn') riskTerm += 0.25;
-      if (state.filters.rain && !spot.sheltered) riskTerm += 0.35;
-      if (spot.bufferM < 10) riskTerm += 0.15;
-      const raw = (w1 * walkNorm) + (w2 * weatherTerm) + (w3 * stealthTerm) - (w4 * riskTerm);
-      const total = Math.max(12, Math.min(99, Math.round(raw * 1.18)));
-      return {
-        total,
-        wWalk: (w1 * walkNorm).toFixed(1),
-        wWeather: (w2 * weatherTerm).toFixed(1),
-        wStealth: (w3 * stealthTerm).toFixed(1),
-        wRisk: (w4 * riskTerm).toFixed(1)
-      };
-    }
+    function getRankName(gold) { if (gold >= 30000) return '18 區金牛守護神'; if (gold >= 18000) return '中環避雷宗師'; if (gold >= 9000) return '太古坊清風俠'; if (gold >= 6000) return '合法分流達人'; return '避雷學徒'; }
+    function animateMascot(cls) { const svg = document.getElementById('mascotSvg'); if (!svg) return; svg.classList.remove('bounce', 'panic'); void svg.offsetWidth; svg.classList.add(cls); }
+    function updateFoodEquiv() { const u = FOOD_UNITS[state.foodIdx]; const count = Math.max(1, Math.round(state.savedGold / u.price)); const el = document.getElementById('foodEquivText'); if (el) el.textContent = `${u.icon} 已保住金牛 ≈ ${count.toLocaleString()} ${u.unit}`; }
+    function cycleFoodUnit() { state.foodIdx = (state.foodIdx + 1) % FOOD_UNITS.length; updateFoodEquiv(); animateMascot('bounce'); }
 
-    function getCurrentDistrict() { return DISTRICTS[state.districtId]; }
-    function getFilteredSortedSpots() {
-      const d = getCurrentDistrict();
-      return d.spots
-        .filter(s => state.zLayer === 'all' || s.layer === state.zLayer)
-        .map(s => ({ spot: s, calc: computeSpotScore(s) }))
-        .sort((a, b) => b.calc.total - a.calc.total);
+    function updateGoldUI(addAmount) {
+      if (addAmount > 0) {
+        state.savedGold += addAmount; safeSetStorage('yanchaan_saved_gold', state.savedGold); animateMascot('bounce');
+        const fly = document.createElement('div'); fly.className = 'gold-fly'; fly.textContent = `+HK$${addAmount.toLocaleString()} 金牛保住！`;
+        document.body.appendChild(fly); setTimeout(() => fly.remove(), 1450);
+      }
+      const rank = getRankName(state.savedGold);
+      document.getElementById('savedAmount').textContent = state.savedGold.toLocaleString();
+      document.getElementById('rankTitle').textContent = rank;
+      document.getElementById('ugcMyGold').textContent = 'HK$' + state.savedGold.toLocaleString();
+      document.getElementById('ugcMyRank').textContent = '稱號：' + rank;
+      updateFoodEquiv();
     }
 
     let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    function showToast(msg) { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2900); }
+    function pokeCaptainOrange() { state.quoteIdx = (state.quoteIdx + 1) % CAPTAIN_QUOTES.length; document.getElementById('captainQuote').textContent = CAPTAIN_QUOTES[state.quoteIdx]; animateMascot('bounce'); }
+    function renderTrapQuiz() { const item = TRAP_QUIZZES[state.quizIdx]; document.getElementById('quizQuestion').textContent = item.q; document.getElementById('quizFeedback').textContent = '（撳上面兩個掣測試你對 2026 新例熟唔熟！）'; }
+    function nextTrapQuiz() { state.quizIdx = (state.quizIdx + 1) % TRAP_QUIZZES.length; renderTrapQuiz(); }
+
+    function answerTrapQuiz(userSaysSafe) {
+      const item = TRAP_QUIZZES[state.quizIdx], fb = document.getElementById('quizFeedback');
+      if (userSaysSafe === item.safe) { fb.style.color = 'var(--patina)'; fb.textContent = '🎉 答啱！' + item.explain; updateGoldUI(3000); showToast('避雷成功！獎你 HK$3,000 金牛保衛分！'); }
+      else { fb.style.color = 'var(--vermilion)'; fb.textContent = '💸 哎呀中伏！' + item.explain; animateMascot('panic'); showToast('阿橙隊長：「差啲三張金牛飛走！好彩喺度試玩啫！」'); }
     }
 
-    function setAppMode(mode) {
-      state.appMode = mode;
-      document.getElementById('modeSmokerBtn').classList.toggle('active', mode === 'smoker');
-      document.getElementById('modeCleanBtn').classList.toggle('active', mode === 'nonsmoker');
-      showToast(mode === 'nonsmoker'
-        ? '已切換「非吸煙者避讓路線」：優先導引至冷氣天橋與無煙淨風走廊'
-        : '已切換「合規分流尋點」：即時計算 2026 HK$3,000 避雷評分 S');
-      renderAll();
+    function shareRankCard() {
+      const u = FOOD_UNITS[state.foodIdx], count = Math.max(1, Math.round(state.savedGold / u.price));
+      const text = `我喺「菸剷 Pro」已經保住 HK$${state.savedGold.toLocaleString()} 金牛（夠買 ${count} ${u.unit}），獲得稱號【${getRankName(state.savedGold)}】！2026 年違例罰款升到 HK$3,000，行多 30 秒合法又唔阻路人！`;
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => showToast('已複製你的爆笑戰績卡文案，快啲貼去同事 Group！')).catch(() => showToast(text)); }
+      else { showToast(text); }
     }
 
-    function setActiveTab(tab) {
-      state.activeTab = tab;
-      document.getElementById('tabMapBtn').classList.toggle('active', tab === 'map');
-      document.getElementById('tabUgcBtn').classList.toggle('active', tab === 'ugc');
-      document.getElementById('tabEsgBtn').classList.toggle('active', tab === 'esg');
-      document.getElementById('viewMap').classList.toggle('active', tab === 'map');
-      document.getElementById('viewUgc').classList.toggle('active', tab === 'ugc');
-      document.getElementById('viewEsg').classList.toggle('active', tab === 'esg');
-      if (tab === 'map') resizeCanvas();
-      else if (tab === 'ugc') renderUgcTable();
+    function computeSpotScore(spot) {
+      if (spot.status === 'closed') return { total: 0 };
+      const w1 = state.filters.stealth ? 20 : 28, w2 = state.filters.rain ? 42 : 16, w3 = state.filters.stealth ? 38 : 26, w4 = state.filters.buffer ? 32 : 18;
+      const walkNorm = Math.min(1, 90 / Math.max(60, spot.walkSec)), stealthTerm = (spot.stealth * 0.6 + spot.ventilation * 0.4) / 5;
+      let riskTerm = spot.riskBase; if (spot.status === 'warn') riskTerm += 0.25; if (state.filters.rain && !spot.sheltered) riskTerm += 0.35;
+      const raw = (w1 * walkNorm) + (w2 * spot.weatherScore) + (w3 * stealthTerm) - (w4 * riskTerm);
+      return { total: Math.max(15, Math.min(99, Math.round(raw * 1.18))) };
     }
 
-    function setDistrict(id) {
-      state.districtId = id;
-      const d = getCurrentDistrict();
-      state.startAnchorId = d.anchors[0].id;
-      state.selectedSpotId = d.spots[0].id;
-      state.zLayer = 'all';
-      populateAnchors();
-      updateZButtons();
-      renderAll();
-      showToast('已切換 3D 實景：' + d.name);
-    }
-
-    function setStartAnchor(anchorId) { state.startAnchorId = anchorId; renderInspector(); }
-
-    function toggleFilter(key) {
-      state.filters[key] = !state.filters[key];
-      document.getElementById('btnRain').classList.toggle('is-on', state.filters.rain);
-      document.getElementById('btnStealth').classList.toggle('is-on', state.filters.stealth);
-      document.getElementById('btnBuffer').classList.toggle('is-on-vermilion', state.filters.buffer);
-      renderAll();
-    }
-
-    function setZLayer(layer) {
-      state.zLayer = layer;
-      updateZButtons();
-      const list = getFilteredSortedSpots();
-      if (list.length > 0 && !list.some(item => item.spot.id === state.selectedSpotId)) {
-        state.selectedSpotId = list[0].spot.id;
-      }
-      renderAll();
-    }
-
-    function updateZButtons() {
-      const map = { all: 'zAllBtn', bridge: 'zBridgeBtn', podium: 'zPodiumBtn', ground: 'zGroundBtn' };
-      Object.keys(map).forEach(k => {
-        const el = document.getElementById(map[k]);
-        if (el) el.classList.toggle('active', state.zLayer === k);
+    function initMap() {
+      if (typeof maplibregl === 'undefined') { showToast('地圖函式庫載入中，請確認網絡連線正常。'); return; }
+      const map = new maplibregl.Map({
+        container: 'map', center: [114.2121, 22.2870], zoom: 16.8, pitch: 52, bearing: -22, maxZoom: 19.5, minZoom: 10.5,
+        style: {
+          version: 8,
+          sources: {
+            'landsd-base': { type: 'raster', tiles: ['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'Map from Lands Department' },
+            'landsd-label-tc': { type: 'raster', tiles: ['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png'], tileSize: 256 },
+            'openfreemap-3d': { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }
+          },
+          layers: [
+            { id: 'landsd-base-layer', type: 'raster', source: 'landsd-base', paint: { 'raster-opacity': 1 } },
+            { id: 'hk-3d-buildings', source: 'openfreemap-3d', 'source-layer': 'building', type: 'fill-extrusion', minzoom: 14.5, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 18], 0, '#E8E6DF', 40, '#D4DCE6', 100, '#B8C8DC', 200, '#8FAAC7'], 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 18], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.72 } },
+            { id: 'landsd-label-layer', type: 'raster', source: 'landsd-label-tc', paint: { 'raster-opacity': 0.96 } }
+          ]
+        }
+      });
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+      map.on('error', () => {});
+      state.map = map;
+      map.on('load', () => {
+        state.mapLoaded = true;
+        map.addSource('walk-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'walk-route-glow', type: 'line', source: 'walk-route', paint: { 'line-color': '#FF6B00', 'line-width': 9, 'line-opacity': 0.28 } });
+        map.addLayer({ id: 'walk-route-line', type: 'line', source: 'walk-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FF6B00', 'line-width': 4, 'line-dasharray': [2, 1.5] } });
+        renderMapMarkers(); renderNsaMarkers();
       });
     }
 
-    function selectSpot(spotId) { state.selectedSpotId = spotId; renderInspector(); }
+    function renderMapMarkers() {
+      if (!state.map) return; state.markers.forEach(m => m.remove()); state.markers = [];
+      SPOTS.forEach(sp => {
+        const calc = computeSpotScore(sp), el = document.createElement('div');
+        el.className = 'spot-marker'; el.style.background = sp.status === 'closed' ? '#D43524' : (sp.status === 'warn' ? '#D99B26' : '#128574');
+        el.textContent = sp.status === 'closed' ? '✕' : calc.total; el.title = `${sp.name}（避雷評分 ${calc.total}）`;
+        el.onclick = () => selectSpot(sp.id, true);
+        state.markers.push(new maplibregl.Marker({ element: el }).setLngLat([sp.lng, sp.lat]).addTo(state.map));
+      });
+    }
 
-    function submitUgc(newStatus) {
-      const d = getCurrentDistrict();
-      const spot = d.spots.find(s => s.id === state.selectedSpotId);
-      if (!spot) return;
-      if (newStatus === 'verified') {
-        spot.status = 'verified'; spot.freshHours = 0;
-        showToast('感謝回報！點位已更新為「已核實（0 分鐘前）」並獲 +10 維護積分');
-      } else if (newStatus === 'crowded') {
-        spot.status = 'warn'; spot.freshHours = 0;
-        showToast('已標記「人流過密／排隊警示」：系統已自動降權並啟動 2 小時半衰期');
-      } else if (newStatus === 'closed') {
-        spot.status = 'closed'; spot.freshHours = 0;
-        showToast('已標記「撤桶／臨時封閉」：該點位已即時從推薦名單移除');
+    function renderNsaMarkers() {
+      if (!state.map) return; state.nsaMarkers.forEach(m => m.remove()); state.nsaMarkers = [];
+      if (!state.filters.buffer) return;
+      NSA_ZONES.forEach(z => {
+        const el = document.createElement('div'); el.className = 'nsa-marker'; el.textContent = '✕ HK$3,000 ' + z.name; el.title = z.reason;
+        el.onclick = () => { animateMascot('panic'); document.getElementById('captainQuote').textContent = `「嘩！${z.name}：${z.reason} 千祈唔好企喺度！」`; showToast(`🚨 ${z.name}：${z.reason}`); };
+        state.nsaMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([z.lng, z.lat]).addTo(state.map));
+      });
+    }
+
+    async function runHkSearch() {
+      const q = document.getElementById('hkSearchInput').value.trim(), dd = document.getElementById('searchDropdown');
+      if (!q) { dd.classList.remove('open'); return; }
+      dd.innerHTML = '<div class="search-item"><span>🔍 正在即時搜尋香港地點（地政總署＋OSM）...</span></div>'; dd.classList.add('open');
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=hk&accept-language=zh-HK&limit=6&q=${encodeURIComponent(q + ' 香港')}`, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) { dd.innerHTML = '<div class="search-item"><span>搵唔到呢個地點，試下輸入「時代廣場」、「IFC」或「觀塘 apm」。</span></div>'; return; }
+        state.lastSearchResults = data;
+        dd.innerHTML = data.map((item, idx) => `<div class="search-item" onclick="selectSearchResult(${idx})"><div><strong>${escapeHtml(item.display_name.split(',')[0])}</strong><div style="font-size:11px; color:var(--muted);">${escapeHtml(item.display_name.split(',').slice(1, 3).join('・'))}</div></div><span class="tag patina">飛去睇 3D</span></div>`).join('');
+      } catch (err) { dd.innerHTML = '<div class="search-item"><span>搜尋 API 暫時繁忙，你可以直接點擊上方 8 大工商區快速飛鏡！</span></div>'; }
+    }
+
+    function selectSearchResult(idx) {
+      const item = state.lastSearchResults[idx]; if (!item) return;
+      const lng = Number(item.lon), lat = Number(item.lat), label = item.display_name.split(',')[0];
+      document.getElementById('searchDropdown').classList.remove('open');
+      if (!state.map) return;
+      if (state.searchMarker) state.searchMarker.remove();
+      state.searchMarker = new maplibregl.Marker({ color: '#FF6B00' }).setLngLat([lng, lat]).setPopup(new maplibregl.Popup({ offset: 22 }).setText(`📍 搜尋目標：${label}`)).addTo(state.map);
+      state.map.flyTo({ center: [lng, lat], zoom: 17.2, pitch: 55, duration: 1400 });
+      showToast(`已飛鏡至「${label}」！按「掃描附近 300 米」即搵最近合法位`);
+      let nearest = SPOTS[0], bestD = Infinity; SPOTS.forEach(s => { const d = Math.hypot(s.lng - lng, s.lat - lat); if (d < bestD) { bestD = d; nearest = s; } });
+      selectSpot(nearest.id, false);
+    }
+
+    async function fetchHkoWeather() {
+      const el = document.getElementById('weatherText'); if (typeof fetch !== 'function') { el.textContent = '🌤️ 天文台實況就緒'; return; }
+      try {
+        const res = await fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc'); const data = await res.json();
+        const tempObj = (data.temperature && data.temperature.data && data.temperature.data[0]) || null, tempStr = tempObj ? `${tempObj.value}°C` : '--°C';
+        const maxRain = ((data.rainfall && data.rainfall.data) || []).reduce((acc, r) => Math.max(acc, Number(r.max || 0)), 0);
+        if (maxRain > 0) { el.textContent = `☔ 天文台實況：${tempStr}・降雨 ${maxRain}mm（已啟用落雨模式）`; if (!state.filters.rain) toggleFilter('rain'); document.getElementById('captainQuote').textContent = '「天文台話落緊雨！阿橙隊長已經幫你自動優先排咗有瓦遮頭合法位！」'; }
+        else { el.textContent = `🌤️ 天文台實況：${tempStr}・全港無雨`; }
+      } catch (e) { el.textContent = '🌤️ 天文台實況：連線備援中'; }
+    }
+
+    async function drawWalkingRouteToSelected() {
+      if (!state.map || !state.mapLoaded) return; const spot = SPOTS.find(s => s.id === state.selectedSpotId); if (!spot) return;
+      const center = state.map.getCenter(), startLng = center.lng, startLat = center.lat;
+      try {
+        const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${startLng},${startLat};${spot.lng},${spot.lat}?overview=full&geometries=geojson`); const data = await res.json();
+        if (data.routes && data.routes[0]) {
+          const r = data.routes[0], mins = Math.max(1, Math.round(r.duration / 60)), distM = Math.round(r.distance);
+          state.map.getSource('walk-route').setData({ type: 'Feature', geometry: r.geometry });
+          document.getElementById('metricWalk').textContent = `約 ${mins} 分鐘（${distM} 米）`; document.getElementById('routeSourceTag').textContent = 'OSRM 實時街道步行網';
+          showToast(`已繪製實時步行路線往「${spot.name}」（約 ${mins} 分鐘，${distM} 米）`); return;
+        }
+      } catch (e) {}
+      state.map.getSource('walk-route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[startLng, startLat], [spot.lng, spot.lat]] } });
+      document.getElementById('routeSourceTag').textContent = '離線備援直線指引'; showToast(`已標示前往「${spot.name}」方向指引`);
+    }
+
+    function triggerRadarScan() {
+      const ring = document.getElementById('radarRing'); ring.classList.remove('scanning'); void ring.offsetWidth; ring.classList.add('scanning'); animateMascot('bounce');
+      if (!state.map) return; const c = state.map.getCenter(); let nearest = SPOTS[0], bestDist = Infinity;
+      SPOTS.forEach(s => { if (s.status === 'closed') return; const d = Math.hypot(s.lng - c.lng, s.lat - c.lat); if (d < bestDist) { bestDist = d; nearest = s; } });
+      selectSpot(nearest.id, true); drawWalkingRouteToSelected();
+      document.getElementById('captainQuote').textContent = state.appMode === 'nonsmoker' ? `「淨風結界掃描完成！建議繞開『${nearest.name}』，經冷氣天橋直行最清新！」` : `「雷達鎖定最近合法位『${nearest.name}』！跟住橙色線行，穩陣保住 HK$3,000！」`;
+    }
+
+    function renderDistrictRail() { document.getElementById('districtRail').innerHTML = DISTRICTS.map(d => `<button class="dist-chip ${d.id === state.districtId ? 'active' : ''}" type="button" onclick="flyToDistrict('${d.id}')">${d.name}</button>`).join(''); }
+    function flyToDistrict(id) { state.districtId = id; renderDistrictRail(); const d = DISTRICTS.find(x => x.id === id); if (d && state.map) state.map.flyTo({ center: [d.lng, d.lat], zoom: d.zoom, pitch: state.show3D ? 52 : 0, duration: 1200 }); const match = SPOTS.find(s => s.district === id); if (match) selectSpot(match.id, false); showToast(`已 3D 飛鏡至「${d.name}」`); }
+    function toggle3DBuildings() { state.show3D = !state.show3D; document.getElementById('btn3D').classList.toggle('active-orange', state.show3D); if (state.map && state.mapLoaded) { state.map.setLayoutProperty('hk-3d-buildings', 'visibility', state.show3D ? 'visible' : 'none'); state.map.easeTo({ pitch: state.show3D ? 52 : 0, duration: 500 }); } }
+
+    function toggleNightMode() {
+      state.nightMode = !state.nightMode; document.body.classList.toggle('night-mode', state.nightMode);
+      document.getElementById('themeToggleBtn').textContent = state.nightMode ? '☀️ 日間質感' : '🌙 夜遊霓虹';
+      if (state.map && state.mapLoaded) {
+        state.map.setPaintProperty('landsd-base-layer', 'raster-brightness-max', state.nightMode ? 0.55 : 1.0);
+        state.map.setPaintProperty('landsd-base-layer', 'raster-saturation', state.nightMode ? -0.45 : 0);
+        state.map.setPaintProperty('hk-3d-buildings', 'fill-extrusion-color', state.nightMode ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 18], 0, '#1B2434', 60, '#1F4B5C', 150, '#19857B'] : ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 18], 0, '#E8E6DF', 40, '#D4DCE6', 100, '#B8C8DC', 200, '#8FAAC7']);
       }
-      renderAll();
     }
 
-    function verifySpotFromTable(districtKey, spotId) {
-      const spot = DISTRICTS[districtKey].spots.find(s => s.id === spotId);
-      if (!spot) return;
-      spot.status = 'verified'; spot.freshHours = 0;
-      renderUgcTable(); renderInspector();
-      showToast('已核實「' + spot.name + '」最新狀態');
-    }
+    function setAppMode(mode) { state.appMode = mode; document.getElementById('modeSmokerBtn').classList.toggle('active', mode === 'smoker'); document.getElementById('modeCleanBtn').classList.toggle('active', mode === 'nonsmoker'); document.getElementById('captainQuote').textContent = mode === 'nonsmoker' ? '「淨風結界開啟！自動標記二手煙熱點，優先帶你行冷氣天橋避煙味！」' : '「合規避雷雷達就緒！行多 30 秒合法安心，慳返三千蚊夠食十餐打邊爐！」'; animateMascot('bounce'); renderInspector(); }
+    function setActiveTab(tab) { state.activeTab = tab; document.getElementById('tabMapBtn').classList.toggle('active', tab === 'map'); document.getElementById('tabUgcBtn').classList.toggle('active', tab === 'ugc'); document.getElementById('tabEsgBtn').classList.toggle('active', tab === 'esg'); document.getElementById('viewMap').classList.toggle('active', tab === 'map'); document.getElementById('viewUgc').classList.toggle('active', tab === 'ugc'); document.getElementById('viewEsg').classList.toggle('active', tab === 'esg'); if (tab === 'map' && state.map) setTimeout(() => state.map.resize(), 60); if (tab === 'ugc') renderUgcTable(); }
+    function toggleFilter(key) { state.filters[key] = !state.filters[key]; document.getElementById('btnRain').classList.toggle('active', state.filters.rain); document.getElementById('btnStealth').classList.toggle('active', state.filters.stealth); document.getElementById('btnBuffer').classList.toggle('active-red', state.filters.buffer); renderMapMarkers(); renderNsaMarkers(); renderInspector(); }
+    function selectSpot(id, shouldFly) { state.selectedSpotId = id; const sp = SPOTS.find(s => s.id === id); if (sp && shouldFly && state.map) state.map.flyTo({ center: [sp.lng, sp.lat], zoom: 17.3, pitch: state.show3D ? 55 : 0, duration: 950 }); renderInspector(); }
 
-    function exportEsgReport() {
-      showToast('已生成《2026 Q4 太古坊／灣仔商廈 ESG 無煙分流合規摘要》預覽數據');
-    }
-
-    function populateAnchors() {
-      const sel = document.getElementById('startAnchorSelect');
-      const d = getCurrentDistrict();
-      sel.innerHTML = d.anchors.map(a => `<option value="${a.id}">${a.label}</option>`).join('');
-      sel.value = state.startAnchorId;
+    function submitUgc(type) {
+      const sp = SPOTS.find(s => s.id === state.selectedSpotId); if (!sp) return;
+      if (type === 'verified') { sp.status = 'verified'; sp.freshHours = 0; updateGoldUI(3000); showToast(`打卡成功！已更新「${sp.name}」為最新核實，幫自己同街坊保住 HK$3,000！`); }
+      else if (type === 'crowded') { sp.status = 'warn'; sp.freshHours = 0; updateGoldUI(1000); showToast('多謝報料！已標記「人流過密／排隊警示」並自動降權 2 小時。'); }
+      else if (type === 'closed') { sp.status = 'closed'; sp.freshHours = 0; updateGoldUI(3000); showToast('多謝救命！已將此撤桶點位下架，免得街坊白行一趟或誤墮罰款！'); }
+      renderMapMarkers(); renderInspector(); if (state.activeTab === 'ugc') renderUgcTable();
     }
 
     function renderInspector() {
-      const d = getCurrentDistrict();
-      const sorted = getFilteredSortedSpots();
-      let activeEntry = sorted.find(x => x.spot.id === state.selectedSpotId) || sorted[0];
-
-      if (!activeEntry) {
-        document.getElementById('spotName').textContent = '此 Z 軸樓層暫無收錄吸煙點';
-        document.getElementById('spotSub').textContent = '天橋層屬全封閉冷氣法定禁煙區（違例罰款 HK$3,000）';
-        document.getElementById('spotScore').textContent = '禁煙';
-        document.getElementById('spotScore').classList.add('risk');
-        document.getElementById('spotTags').innerHTML = '<span class="tag vermilion">法定室內／有蓋禁煙層</span><span class="tag patina">非吸煙者推薦通行層</span>';
-        document.getElementById('metricZ').textContent = '+11.5m (冷氣天橋)';
-        document.getElementById('metricBuffer').textContent = '0.0 m（全面禁煙）';
-        document.getElementById('metricWalk').textContent = '—';
-        document.getElementById('metricStealth').textContent = '—';
-        document.getElementById('formulaBreakdown').textContent = '請切換至 G/F 地面或 1/F 室外平台查看合規分流點位。';
-        document.getElementById('routeSteps').innerHTML = '<li><span class="step-badge">!</span><span>全港冷氣行人天橋均屬法定禁煙區，請利用天橋快速步行至地面或無蓋通風點。</span></li>';
-        document.getElementById('spotMiniList').innerHTML = '';
-        document.getElementById('rankedCount').textContent = '0 個點位';
-        return;
-      }
-
-      state.selectedSpotId = activeEntry.spot.id;
-      const s = activeEntry.spot;
-      const c = activeEntry.calc;
-      const anchor = d.anchors.find(a => a.id === state.startAnchorId) || d.anchors[0];
-      const isNonSmoker = state.appMode === 'nonsmoker';
-
-      document.getElementById('inspectorModeLabel').textContent = isNonSmoker ? '非吸煙者無煙避讓檢視' : '即時 3D 避雷評分檢視';
-      document.getElementById('spotFreshnessBadge').textContent = s.freshHours === 0 ? '剛剛核實 (0h)' : `${s.freshHours} 小時前核實`;
-      document.getElementById('spotName').textContent = isNonSmoker ? `避讓節點：${s.name}` : s.name;
-      document.getElementById('spotSub').textContent = isNonSmoker ? '系統已為非吸煙路人規劃繞開此點位之冷氣天橋淨風路徑' : s.sub;
-
-      const scoreEl = document.getElementById('spotScore');
-      if (isNonSmoker) {
-        scoreEl.textContent = '淨風 94'; scoreEl.classList.remove('risk');
-        document.getElementById('spotScoreLabel').textContent = '無煙指數';
-      } else {
-        scoreEl.textContent = s.status === 'closed' ? '封閉' : c.total;
-        scoreEl.classList.toggle('risk', s.status === 'closed' || c.total < 55);
-        document.getElementById('spotScoreLabel').textContent = '避雷評分 S';
-      }
-
-      const tags = [];
-      if (s.status === 'verified') tags.push('<span class="tag patina">已核實合規</span>');
-      if (s.status === 'warn') tags.push('<span class="tag gold">異常警示／人流較多</span>');
-      if (s.status === 'closed') tags.push('<span class="tag vermilion">臨時封閉／已撤桶</span>');
-      tags.push(s.sheltered ? '<span class="tag">有瓦遮頭</span>' : '<span class="tag">露天通風</span>');
-      tags.push(`<span class="tag">${s.elevationZ}</span>`);
+      const sorted = SPOTS.map(s => ({ spot: s, calc: computeSpotScore(s) })).sort((a, b) => b.calc.total - a.calc.total);
+      const entry = sorted.find(x => x.spot.id === state.selectedSpotId) || sorted[0], s = entry.spot, c = entry.calc, isClean = state.appMode === 'nonsmoker';
+      document.getElementById('inspectorModeLabel').textContent = isClean ? '非吸煙者淨風避讓檢視' : '即時 3D 避雷評分';
+      document.getElementById('spotFreshnessBadge').textContent = s.freshHours === 0 ? '剛剛核實' : `${s.freshHours} 小時前核實`;
+      document.getElementById('spotName').textContent = isClean ? `避讓節點：${s.name}` : s.name;
+      document.getElementById('spotSub').textContent = isClean ? '建議行冷氣天橋或對面行人路，完全避開此處煙味' : `${s.districtName}・${s.sub}`;
+      const badge = document.getElementById('scoreBadge'), valEl = document.getElementById('spotScore');
+      if (isClean) { valEl.textContent = '淨風 96'; badge.classList.remove('risk'); document.getElementById('spotScoreLabel').textContent = '無煙指數'; }
+      else { valEl.textContent = s.status === 'closed' ? '封閉' : c.total; badge.classList.toggle('risk', s.status === 'closed' || c.total < 55); document.getElementById('spotScoreLabel').textContent = '避雷評分 S'; }
+      const tags = []; if (s.status === 'verified') tags.push('<span class="tag patina">已核實合規</span>'); if (s.status === 'warn') tags.push('<span class="tag gold">人多／排隊警示</span>'); if (s.status === 'closed') tags.push('<span class="tag vermilion">已撤桶／封閉</span>'); tags.push(s.sheltered ? '<span class="tag">☔ 有瓦遮頭</span>' : '<span class="tag">🌬️ 露天通風</span>'); tags.push(`<span class="tag">${s.elevationZ}</span>`);
       document.getElementById('spotTags').innerHTML = tags.join('');
-
-      document.getElementById('metricZ').textContent = s.elevationZ;
-      document.getElementById('metricBuffer').textContent = `${s.bufferM.toFixed(1)} 米（安全 > 3m）`;
-      document.getElementById('metricWalk').textContent = `${Math.floor(s.walkSec / 60)} 分 ${s.walkSec % 60} 秒`;
-      document.getElementById('metricStealth').textContent = `隱蔽 ${s.stealth}/5・通風 ${s.ventilation}/5`;
-
-      if (isNonSmoker) {
-        document.getElementById('formulaDisplay').textContent = 'CleanIndex = 0.6·BridgeRatio + 0.4·DistanceFromSpots';
-        document.getElementById('formulaBreakdown').textContent = '優先串接 CSDI +11.5m 冷氣天橋層，避開地面後巷煙味及巴士站人流衝突，二手煙接觸風險降低 88%。';
-      } else {
-        document.getElementById('formulaDisplay').textContent = 'S = w₁(1/T_walk) + w₂·A_weather + w₃·H_stealth − w₄·P_risk';
-        document.getElementById('formulaBreakdown').textContent = `步行 +${c.wWalk} ｜ 遮擋 +${c.wWeather} ｜ 隱蔽通風 +${c.wStealth} ｜ 風險懲罰 −${c.wRisk}`;
-      }
-
-      document.getElementById('routeOriginTag').textContent = anchor.label.replace('出發點：', '');
-      const routeSteps = isNonSmoker
-        ? [
-            `由「${anchor.label.replace('出發點：', '')}」直接乘扶手電梯上至 +11.5m 冷氣行人天橋。`,
-            `沿全天候無煙天橋主軸直行，完全繞開「${s.name}」及地面後巷。`,
-            '抵達目標商廈大堂，全程零二手煙接觸。'
-          ]
-        : s.steps;
-
-      document.getElementById('routeSteps').innerHTML = routeSteps
-        .map((st, idx) => `<li><span class="step-badge">${idx + 1}</span><span>${st}</span></li>`).join('');
-
-      document.getElementById('rankedCount').textContent = `${sorted.length} 個點位`;
-      document.getElementById('spotMiniList').innerHTML = sorted.map(item => {
-        const sp = item.spot, sc = item.calc, isSel = sp.id === state.selectedSpotId;
-        const statusText = sp.status === 'verified' ? '已核實' : (sp.status === 'warn' ? '異常警示' : '已封閉');
-        return `
-          <div class="mini-row ${isSel ? 'selected' : ''}" onclick="selectSpot('${sp.id}')">
-            <div>
-              <div class="mini-row-title">${sp.name}</div>
-              <div class="mini-row-meta">${sp.elevationZ}・距禁區 ${sp.bufferM}m・${statusText}</div>
-            </div>
-            <div style="font-weight:700; font-size:15px; color:${sp.status === 'closed' ? 'var(--vermilion)' : 'var(--patina-deep)'};">
-              ${sp.status === 'closed' ? '封閉' : sc.total}
-            </div>
-          </div>`;
-      }).join('');
+      document.getElementById('metricZ').textContent = s.elevationZ; document.getElementById('metricBuffer').textContent = `${s.bufferM.toFixed(1)} 米（>3m 安全）`; document.getElementById('metricWalk').textContent = `約 ${Math.floor(s.walkSec / 60)} 分 ${s.walkSec % 60} 秒`; document.getElementById('metricStealth').textContent = `隱蔽 ${s.stealth}/5・通風 ${s.ventilation}/5`;
+      const steps = isClean ? ['直接乘扶手電梯上冷氣行人天橋層。', `全程繞開「${s.name}」及地面後巷。`, '清新無煙抵達目的地！'] : s.steps;
+      document.getElementById('routeSteps').innerHTML = steps.map(st => `<li>${st}</li>`).join('');
+      document.getElementById('rankedCount').textContent = `${sorted.length} 個全港點位`;
+      document.getElementById('spotMiniList').innerHTML = sorted.map(item => `<div class="spot-row ${item.spot.id === state.selectedSpotId ? 'selected' : ''}" onclick="selectSpot('${item.spot.id}', true)"><div><div style="font-weight:700; font-size:13px; color:var(--ink);">${item.spot.name}</div><div style="font-size:11px; color:var(--muted);">${item.spot.districtName}・${item.spot.sheltered ? '有瓦遮頭' : '露天'}・距禁區 ${item.spot.bufferM}m</div></div><div style="font-weight:700; font-size:16px; color:${item.spot.status === 'closed' ? 'var(--vermilion)' : 'var(--patina)'};">${item.spot.status === 'closed' ? '封閉' : item.calc.total}</div></div>`).join('');
     }
 
     function renderUgcTable() {
-      const rows = [];
-      let total = 0, fresh = 0, verified = 0, warn = 0, closed = 0;
-      Object.keys(DISTRICTS).forEach(dk => {
-        const d = DISTRICTS[dk];
-        d.spots.forEach(s => {
-          total++;
-          if (s.freshHours <= 48) fresh++;
-          if (s.status === 'verified') verified++;
-          else if (s.status === 'warn') warn++;
-          else closed++;
-          const freshnessPct = Math.max(15, Math.round(100 - (s.freshHours / 48) * 100));
-          const barClass = freshnessPct > 65 ? '' : (freshnessPct > 35 ? 'warn' : 'danger');
-          const statusTag = s.status === 'verified'
-            ? '<span class="tag patina">已核實</span>'
-            : (s.status === 'warn' ? '<span class="tag gold">異常警示</span>' : '<span class="tag vermilion">臨時封閉</span>');
-          rows.push(`
-            <tr>
-              <td><strong>${s.name}</strong><div style="font-size:11px; color:var(--text-muted);">${d.name}</div></td>
-              <td>${s.elevationZ}</td>
-              <td>${s.bufferM.toFixed(1)} m</td>
-              <td>${statusTag}</td>
-              <td style="min-width:120px;">
-                <div style="font-size:11px; margin-bottom:3px;">${freshnessPct}%</div>
-                <div class="progress-track"><div class="progress-fill ${barClass}" style="width:${freshnessPct}%;"></div></div>
-              </td>
-              <td>${s.freshHours === 0 ? '剛剛' : s.freshHours + ' 小時前'}</td>
-              <td><button class="instrument-pill" style="padding:3px 8px; font-size:11px;" type="button" onclick="verifySpotFromTable('${dk}','${s.id}')">一鍵核實</button></td>
-            </tr>`);
-        });
-      });
-      document.getElementById('ugcFreshPct').textContent = ((fresh / Math.max(1, total)) * 100).toFixed(1) + '%';
-      document.getElementById('ugcVerifiedCount').textContent = verified;
-      document.getElementById('ugcWarnCount').textContent = warn;
-      document.getElementById('ugcClosedCount').textContent = closed;
-      document.getElementById('ugcTableBody').innerHTML = rows.join('');
+      let fresh = 0, verified = 0, warn = 0;
+      const rows = SPOTS.map(s => { if (s.freshHours <= 48) fresh++; if (s.status === 'verified') verified++; else if (s.status === 'warn') warn++; const tag = s.status === 'verified' ? '<span class="tag patina">已核實</span>' : (s.status === 'warn' ? '<span class="tag gold">警示中</span>' : '<span class="tag vermilion">已封閉</span>'); return `<tr><td><strong>${s.name}</strong><div style="font-size:11px; color:var(--muted);">${s.districtName}</div></td><td>${s.elevationZ}</td><td>${s.bufferM.toFixed(1)} m</td><td>${tag}</td><td>${s.freshHours === 0 ? '剛剛' : s.freshHours + ' 小時前'}</td><td><button class="pill-btn" style="padding:3px 9px; font-size:11px;" type="button" onclick="selectSpot('${s.id}', false); submitUgc('verified')">一鍵核實</button></td></tr>`; });
+      document.getElementById('ugcFreshPct').textContent = ((fresh / SPOTS.length) * 100).toFixed(1) + '%'; document.getElementById('ugcVerifiedCount').textContent = verified; document.getElementById('ugcWarnCount').textContent = warn; document.getElementById('ugcTableBody').innerHTML = rows.join('');
     }
 
-    const canvas = document.getElementById('isoCanvas');
-    const ctx = canvas ? canvas.getContext('2d') : null;
+    const searchInputEl = document.getElementById('hkSearchInput');
+    if (searchInputEl) searchInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') runHkSearch(); });
+    document.addEventListener('click', (e) => { const dd = document.getElementById('searchDropdown'); if (dd && dd.classList.contains('open') && !e.target.closest('.search-box')) dd.classList.remove('open'); });
 
-    function resizeCanvas() {
-      if (!canvas || !canvas.parentElement) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(300, Math.floor(rect.height * dpr));
-      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function project3D(x, y, z) {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const cx = rect.width * 0.5, cy = rect.height * 0.56;
-      const scale = Math.min(rect.width, rect.height) * 0.115 * state.camera.zoom;
-      const cosA = Math.cos(state.camera.angle), sinA = Math.sin(state.camera.angle);
-      const rx = x * cosA - y * sinA, ry = x * sinA + y * cosA;
-      return { x: cx + rx * scale, y: cy + ry * scale * state.camera.pitch - z * scale * 0.88, depth: ry };
-    }
-
-    function drawPrism(x, y, w, d, zBase, h, topCol, leftCol, rightCol, alpha) {
-      ctx.save(); ctx.globalAlpha = alpha;
-      const p = [
-        project3D(x, y, zBase), project3D(x + w, y, zBase), project3D(x + w, y + d, zBase), project3D(x, y + d, zBase),
-        project3D(x, y, zBase + h), project3D(x + w, y, zBase + h), project3D(x + w, y + d, zBase + h), project3D(x, y + d, zBase + h)
-      ];
-      const faces = [
-        { idx: [0, 1, 5, 4], col: leftCol }, { idx: [1, 2, 6, 5], col: rightCol },
-        { idx: [2, 3, 7, 6], col: leftCol }, { idx: [3, 0, 4, 7], col: rightCol }
-      ].map(f => ({ ...f, avgD: f.idx.reduce((acc, i) => acc + p[i].depth, 0) / 4 })).sort((a, b) => a.avgD - b.avgD);
-
-      faces.forEach(f => {
-        ctx.beginPath(); ctx.moveTo(p[f.idx[0]].x, p[f.idx[0]].y);
-        for (let i = 1; i < 4; i++) ctx.lineTo(p[f.idx[i]].x, p[f.idx[i]].y);
-        ctx.closePath(); ctx.fillStyle = f.col; ctx.fill();
-        ctx.strokeStyle = 'rgba(24,24,26,0.16)'; ctx.lineWidth = 0.8; ctx.stroke();
-      });
-
-      ctx.beginPath(); ctx.moveTo(p[4].x, p[4].y); ctx.lineTo(p[5].x, p[5].y); ctx.lineTo(p[6].x, p[6].y); ctx.lineTo(p[7].x, p[7].y);
-      ctx.closePath(); ctx.fillStyle = topCol; ctx.fill();
-      ctx.strokeStyle = 'rgba(24,24,26,0.22)'; ctx.lineWidth = 0.9; ctx.stroke();
-      ctx.restore();
-      return project3D(x + w / 2, y + d / 2, zBase + h + 0.15);
-    }
-
-    function drawIsoScene() {
-      if (!ctx || !canvas || state.activeTab !== 'map') return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-      const d = getCurrentDistrict();
-      state.hitTargets = [];
-
-      ctx.save(); ctx.strokeStyle = 'rgba(24, 24, 26, 0.08)'; ctx.lineWidth = 1;
-      for (let g = -3.5; g <= 3.5; g += 0.7) {
-        const a = project3D(g, -3.5, 0), b = project3D(g, 3.5, 0);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        const c = project3D(-3.5, g, 0), e = project3D(3.5, g, 0);
-        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(e.x, e.y); ctx.stroke();
-      }
-      ctx.restore();
-
-      if (state.filters.buffer) {
-        d.noSmokingZones.forEach(z => {
-          ctx.save(); ctx.beginPath();
-          for (let i = 0; i <= 28; i++) {
-            const th = (i / 28) * Math.PI * 2;
-            const pt = project3D(z.x + Math.cos(th) * z.r, z.y + Math.sin(th) * z.r, 0.02);
-            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-          }
-          ctx.closePath(); ctx.fillStyle = 'rgba(184, 59, 40, 0.14)'; ctx.fill();
-          ctx.strokeStyle = 'rgba(184, 59, 40, 0.72)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4; ctx.stroke();
-          const center = project3D(z.x, z.y, 0.04);
-          ctx.setLineDash([]); ctx.fillStyle = '#B83B28';
-          ctx.font = 'bold 11px "Times New Roman", "Songti TC", serif'; ctx.textAlign = 'center';
-          ctx.fillText('✕ HK$3,000 禁區', center.x, center.y + 3);
-          ctx.restore();
-        });
-      }
-
-      const podiumAlpha = (state.zLayer === 'all' || state.zLayer === 'podium') ? 0.92 : 0.25;
-      d.podiums.forEach(pd => drawPrism(pd.x, pd.y, pd.w, pd.d, 0, pd.z, '#EAEAE4', '#DCDCD5', '#D2D2CA', podiumAlpha));
-
-      const bAlpha = state.zLayer === 'ground' ? 0.36 : 0.86;
-      const sortedBldgs = d.buildings.map(b => ({ b, depth: project3D(b.x + b.w / 2, b.y + b.d / 2, 0).depth })).sort((a, b) => a.depth - b.depth);
-      sortedBldgs.forEach(({ b }) => {
-        const labelPt = drawPrism(b.x, b.y, b.w, b.d, 0, b.h, '#F3F3F0', '#E3E4E6', '#D7D9DC', bAlpha);
-        ctx.save(); ctx.globalAlpha = bAlpha + 0.1; ctx.fillStyle = '#2C2C30';
-        ctx.font = 'bold 11px "Times New Roman", "Songti TC", serif'; ctx.textAlign = 'center';
-        ctx.fillText(b.name, labelPt.x, labelPt.y); ctx.restore();
-      });
-
-      const bridgeAlpha = (state.zLayer === 'all' || state.zLayer === 'bridge' || state.appMode === 'nonsmoker') ? 0.96 : 0.25;
-      d.bridges.forEach(br => {
-        const p1 = project3D(br.from[0], br.from[1], br.z), p2 = project3D(br.to[0], br.to[1], br.z);
-        ctx.save(); ctx.globalAlpha = bridgeAlpha;
-        ctx.strokeStyle = state.appMode === 'nonsmoker' ? '#2C7A72' : '#567A99';
-        ctx.lineWidth = state.appMode === 'nonsmoker' ? 8 : 6; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.5;
-        ctx.setLineDash([5, 5]); ctx.lineDashOffset = -state.animTick * 0.4;
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-        ctx.restore();
-      });
-
-      const anchor = d.anchors.find(a => a.id === state.startAnchorId) || d.anchors[0];
-      const activeSpot = d.spots.find(s => s.id === state.selectedSpotId);
-      const aPt = project3D(anchor.x, anchor.y, anchor.z * 0.65 + 0.08);
-
-      ctx.save(); ctx.fillStyle = '#18181A'; ctx.beginPath(); ctx.arc(aPt.x, aPt.y, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#E2BE67'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#18181A'; ctx.font = 'bold 11px "Times New Roman", "Songti TC", serif'; ctx.textAlign = 'center';
-      ctx.fillText('出發點', aPt.x, aPt.y - 11); ctx.restore();
-
-      if (activeSpot && state.appMode === 'smoker') {
-        const sPt = project3D(activeSpot.x, activeSpot.y, activeSpot.z + 0.12);
-        const midPt = project3D((anchor.x + activeSpot.x) / 2, (anchor.y + activeSpot.y) / 2, Math.max(anchor.z * 0.65, activeSpot.z) + 0.25);
-        ctx.save(); ctx.strokeStyle = '#2C7A72'; ctx.lineWidth = 2.6;
-        ctx.setLineDash([6, 4]); ctx.lineDashOffset = -state.animTick * 0.55;
-        ctx.beginPath(); ctx.moveTo(aPt.x, aPt.y); ctx.quadraticCurveTo(midPt.x, midPt.y, sPt.x, sPt.y); ctx.stroke();
-        ctx.restore();
-      }
-
-      d.spots.forEach(sp => {
-        const visible = state.zLayer === 'all' || state.zLayer === sp.layer;
-        const basePt = project3D(sp.x, sp.y, sp.z), topPt = project3D(sp.x, sp.y, sp.z + 0.42);
-        const isSelected = sp.id === state.selectedSpotId, calc = computeSpotScore(sp);
-
-        ctx.save(); ctx.globalAlpha = visible ? 1 : 0.22;
-        ctx.strokeStyle = 'rgba(24,24,26,0.38)'; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(basePt.x, basePt.y); ctx.lineTo(topPt.x, topPt.y); ctx.stroke();
-
-        if (isSelected && visible) {
-          const pulse = 11 + Math.sin(state.animTick * 0.08) * 3.5;
-          ctx.beginPath(); ctx.arc(topPt.x, topPt.y, pulse, 0, Math.PI * 2);
-          ctx.strokeStyle = sp.status === 'closed' ? 'rgba(184,59,40,0.45)' : 'rgba(44,122,114,0.45)';
-          ctx.lineWidth = 2; ctx.stroke();
-        }
-
-        const fillCol = sp.status === 'closed' ? '#B83B28' : (sp.status === 'warn' ? '#C79B3B' : '#2C7A72');
-        ctx.beginPath(); ctx.arc(topPt.x, topPt.y, isSelected ? 10 : 8, 0, Math.PI * 2);
-        ctx.fillStyle = fillCol; ctx.fill(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
-
-        ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 9.5px "Times New Roman", serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(sp.status === 'closed' ? '✕' : calc.total, topPt.x, topPt.y + 0.5);
-
-        if (visible) {
-          ctx.textBaseline = 'alphabetic';
-          ctx.font = isSelected ? 'bold 11.5px "Times New Roman", "Songti TC", serif' : '11px "Times New Roman", "Songti TC", serif';
-          const tw = ctx.measureText(sp.name).width + 12;
-          ctx.fillStyle = isSelected ? 'rgba(24,24,26,0.92)' : 'rgba(255,255,255,0.90)';
-          ctx.fillRect(topPt.x - tw / 2, topPt.y - 26, tw, 17);
-          ctx.fillStyle = isSelected ? '#FFFFFF' : '#18181A';
-          ctx.fillText(sp.name, topPt.x, topPt.y - 14);
-        }
-        ctx.restore();
-
-        if (visible) state.hitTargets.push({ id: sp.id, x: topPt.x, y: topPt.y, r: 18 });
-      });
-    }
-
-    function rotateCamera(delta) { state.camera.angle += delta; }
-    function zoomCamera(delta) { state.camera.zoom = Math.max(0.7, Math.min(1.55, state.camera.zoom + delta)); }
-    function resetCamera() { state.camera.angle = 0.68; state.camera.zoom = 1.0; }
-    function renderAll() { renderInspector(); if (state.activeTab === 'ugc') renderUgcTable(); }
-
-    function animationLoop() {
-      state.animTick++;
-      drawIsoScene();
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(animationLoop);
-    }
-
-    if (canvas) {
-      canvas.addEventListener('pointerdown', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-        for (let i = 0; i < state.hitTargets.length; i++) {
-          const t = state.hitTargets[i];
-          if (Math.hypot(mx - t.x, my - t.y) <= t.r) { selectSpot(t.id); return; }
-        }
-        state.dragging = true; state.lastMouseX = e.clientX;
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!state.dragging) return;
-        const dx = e.clientX - state.lastMouseX; state.lastMouseX = e.clientX;
-        state.camera.angle += dx * 0.008;
-      });
-      window.addEventListener('pointerup', () => { state.dragging = false; });
-      window.addEventListener('resize', resizeCanvas);
-    }
-
-    function initApp() { populateAnchors(); resizeCanvas(); renderAll(); animationLoop(); }
-    initApp();
+    renderDistrictRail(); renderTrapQuiz(); updateGoldUI(0); renderInspector(); initMap(); fetchHkoWeather();
   </script>
 </body>
 </html>
